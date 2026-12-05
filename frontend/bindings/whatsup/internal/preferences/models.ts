@@ -24,4 +24,9 @@ export interface Values {
      * effect unless VoiceCalls is on too, and is off unless switched on.
      */
     "videoCalls": boolean;
+
+    /**
+     * DirectTrafficOnly permits relay discovery and requires direct WireGuard traffic.
+     */
+    "directTrafficOnly": boolean;
 }

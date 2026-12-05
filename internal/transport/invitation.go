@@ -79,7 +79,7 @@ func invitationOptions(options InvitationOptions) error {
 	if err := ValidatePolicy(options.Policy, options.AllowRelayFallback); err != nil {
 		return err
 	}
-	if !networkPrivacyReady || !options.Profile.Ready() || invitationPrivacyPatch != 2 || feature.HookProxyFromEnvironment.GetOrNil() != nil || buildfeatures.HasPortMapper || buildfeatures.HasCaptivePortal {
+	if !networkPrivacyReady || !options.Profile.Ready() || invitationPrivacyPatch != 3 || feature.HookProxyFromEnvironment.GetOrNil() != nil || buildfeatures.HasPortMapper || buildfeatures.HasCaptivePortal {
 		return ErrRelayProfile
 	}
 	return nil
@@ -87,7 +87,7 @@ func invitationOptions(options InvitationOptions) error {
 
 // NewInvitationListener starts only after explicit relay consent and a vetted
 // operator profile. It never fetches a default map, advertises another service,
-// logs addresses, disables the PSK, or claims strict direct-only enforcement.
+// logs addresses, or disables the PSK.
 func NewInvitationListener(ctx context.Context, options InvitationOptions) (*InvitationListener, error) {
 	if ctx == nil {
 		return nil, ErrInvitationTransport
@@ -103,7 +103,7 @@ func NewInvitationListener(ctx context.Context, options InvitationOptions) (*Inv
 	owned := &InvitationListener{state: state}
 	profile := options.Profile.state
 	var err error
-	state.server, err = newInvitationServer(options.Profile, owned.admit)
+	state.server, err = newInvitationServer(options.Profile, options.Policy, owned.admit)
 	if err != nil {
 		cancel()
 		return nil, ErrInvitationTransport
@@ -145,7 +145,7 @@ func NewInvitationListener(ctx context.Context, options InvitationOptions) (*Inv
 	return owned, nil
 }
 
-func newInvitationServer(profile *RelayProfile, admit func(key.NodePublic) bool) (*tailcat.Server, error) {
+func newInvitationServer(profile *RelayProfile, policy Policy, admit func(key.NodePublic) bool) (*tailcat.Server, error) {
 	if !profile.Ready() || admit == nil {
 		return nil, ErrRelayProfile
 	}
@@ -161,6 +161,7 @@ func newInvitationServer(profile *RelayProfile, admit func(key.NodePublic) bool)
 		Region:                      cloneRelayRegion(profile.state.regions[profile.state.defaultRegion]),
 		DERPMapURL:                  profile.state.source,
 		DisableDERPApplicationStats: true,
+		DirectTrafficOnly:           policy == DirectOnly,
 		AllowClient:                 admit,
 		ServedTCPPorts:              []filter.PortRange{}, ServedUDPPorts: []filter.PortRange{},
 		Logf: func(string, ...any) {},
@@ -410,7 +411,7 @@ func DialInvitation(ctx context.Context, endpoint address.Endpoint, profile *Rel
 		return nil, ErrRelayProfile
 	}
 	client := &tailcat.Client{Server: trusted, Key: key.NewNode(), Logf: func(string, ...any) {},
-		DERPMapURL: profile.state.source, DisableDERPApplicationStats: true}
+		DERPMapURL: profile.state.source, DisableDERPApplicationStats: true, DirectTrafficOnly: policy == DirectOnly}
 	dial, cancel := context.WithTimeout(ctx, invitationDialTimeout)
 	conn, err := client.DialTCPPort(dial, InvitationPort)
 	cancel()

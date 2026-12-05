@@ -35,6 +35,7 @@ async function crowdedConversation(
     contactID,
     peerFingerprint: 'b'.repeat(64),
     peerProtocol: 4 as const,
+    waitingForDirect: false,
     attachmentsSupported: true,
     contactControlsSupported: true,
     canSend: true,

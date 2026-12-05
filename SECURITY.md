@@ -1,6 +1,6 @@
 # Security information
 
-WhatsUp 0.2.2 is distributed unsigned. It has not undergone an independent
+WhatsUp 0.2.3 is distributed unsigned. It has not undergone an independent
 security audit or certification; weigh that before relying on it for sensitive
 communication.
 
@@ -39,9 +39,17 @@ port and its local network interface addresses. A saved contact receives them
 on every connection. During setup both devices exchange them before fingerprints
 are approved, so anyone redeeming a live invitation learns them. A malicious
 relay operator can also obtain the local addresses.
-The path display is sampled and is not packet-boundary enforcement. Large-file
-relay-bandwidth consent is a precaution, not strict direct-only protection.
-Strict direct-only is unavailable. WhatsUp does not promise anonymity.
+
+**Direct traffic only** blocks WireGuard packets sent or received through DERP
+or a peer relay by this device. DERP discovery and its metadata stay in use.
+Enable the setting on both devices to block those paths in both directions.
+A device with fallback enabled can send ciphertext to a relay before the device
+in direct mode discards it. The setting applies to pairing and saved contacts,
+including files and call media. Changing it closes the old transports before
+WhatsUp reports success. The **Direct**, **Relayed** and **Unknown** labels are
+sampled observations. A malicious discovery relay operator could still forward
+encrypted UDP outside the relay protocols and observe its timing and volume.
+WhatsUp does not promise anonymity.
 
 The approved service is saved with each contact. Relay migration requires
 explicit authenticated consent on both sides, retaining identity pins. An
@@ -202,6 +210,9 @@ Recovery export/import uses a separate recovery passphrase and authenticated
 archive. Import may replace local data and restore the same identity/contact
 credentials. Lost OS credentials or secrets can make data unrecoverable without
 a usable export. No backup forward-secrecy guarantee is made.
+Restoring with a replacement OS credential resets the saved app preferences,
+including the **Direct traffic only** setting. Automatic routing can take effect
+on a later unlock or restart unless you re-enable the setting.
 
 ## Files and deletion
 

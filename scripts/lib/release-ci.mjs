@@ -6,6 +6,7 @@ import path from 'node:path';
 import { captureReviewSource } from './review-source.mjs';
 import { sourceToolIdentity } from './packaging-tools.mjs';
 import { validateArAdvisoryEvidence } from './ar-writer-advisories.mjs';
+import { tailscaleReplacementPath, verifyTailscaleDefinition } from './tailscale-patch.mjs';
 import { atLeast, parseVersion, readJson, validSecurityScans, within, writeJson } from './workflow.mjs';
 
 const platforms = ['win32-x64', 'linux-x64'];
@@ -112,6 +113,14 @@ export async function verifyReleasePackage(directory, context, platform) {
     // No advisory exception is approved, so a package built under one is refused.
     if (scan.exceptions.length) throw new Error('Package uses an advisory exception, and none is approved');
   }
+  const { module, version, patchVersion, manifestSHA256, treeSHA256 } = context.tailscalePatch;
+  const tailscalePatches = Array.isArray(manifest.patches) ? manifest.patches.filter((entry) => entry?.module === module) : [];
+  const tailscaleScan = checks.scans.find((scan) => scan.name === `${module} upstream version advisories`);
+  if (tailscalePatches.length !== 1 || tailscalePatches[0].version !== version || tailscalePatches[0].patchVersion !== patchVersion
+      || tailscalePatches[0].manifestSHA256 !== manifestSHA256 || tailscalePatches[0].treeSHA256 !== treeSHA256
+      || tailscaleScan?.module !== module || tailscaleScan.version !== version || !Array.isArray(tailscaleScan.ids) || tailscaleScan.ids.length) {
+    throw new Error('Package Tailscale patch or upstream advisory evidence does not match the pin');
+  }
   const installerInfo = await boundedFile(path.join(directory, names.installer), 1024 ** 3);
   if (!Array.isArray(manifest.files) || manifest.files.length !== 1 || manifest.files[0]?.name !== names.installer
       || manifest.files[0]?.sha256 !== sums.get(names.installer) || manifest.files[0]?.size !== installerInfo.size) {
@@ -148,6 +157,11 @@ export async function verifyReleasePackage(directory, context, platform) {
     const entries = sbom.metadata?.properties?.filter((entry) => entry?.name === name);
     if (!Array.isArray(entries) || entries.length !== 1 || entries[0].value !== value) throw new Error('SBOM provenance does not match the tagged package');
   }
+  if (sbom.components.filter((entry) => entry?.name === tailscaleReplacementPath).length !== 1) throw new Error('SBOM must include the exact patched Tailscale component');
+  for (const [field, value] of Object.entries({ version: String(patchVersion), upstreamVersion: version, manifestSHA256, treeSHA256 })) {
+    const entries = sbom.metadata?.properties?.filter((entry) => entry?.name === `whatsup:patch:${module}:${field}`);
+    if (entries?.length !== 1 || entries[0].value !== value) throw new Error('SBOM Tailscale patch evidence does not match the pin');
+  }
   const handle = await open(path.join(directory, names.installer), 'r');
   try {
     const prefix = Buffer.alloc(8);
@@ -162,6 +176,9 @@ export async function releaseCollect(root) {
   context.packagingTools = await readJson(path.join(root, 'config/packaging-tools.json'));
   context.minimumGo = (await readJson(path.join(root, 'config/toolchain.json'))).minimumGo;
   context.arWriterPolicy = await readJson(path.join(root, 'config/nfpm-ar-writer.json'));
+  const { manifest, manifestSHA256 } = verifyTailscaleDefinition(root);
+  context.tailscalePatch = { module: manifest.module, version: manifest.version, patchVersion: manifest.patchVersion,
+    manifestSHA256, treeSHA256: manifest.patchedTree.sha256 };
   context.sourceTools = Object.fromEntries(await Promise.all(['nfpm', 'cyclonedx-gomod'].map(async (name) =>
     [name, await sourceToolIdentity({ root, name })])));
   const output = path.join(root, 'artifacts/release');

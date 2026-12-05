@@ -144,6 +144,7 @@ async function fixture(
       paused: false,
       path: 'Direct',
       peerProtocol: 4,
+      waitingForDirect: false,
       attachmentsSupported: false,
       contactControlsSupported: false,
     },

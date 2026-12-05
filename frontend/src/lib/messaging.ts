@@ -37,6 +37,7 @@ export interface ConversationSnapshot {
   localName: string;
   canConnect: boolean;
   canSend: boolean;
+  waitingForDirect: boolean;
   messages: ConversationMessage[];
   path: 'Unknown' | 'Direct' | 'Relayed';
   peerProtocol: 0 | 3 | 4;
@@ -53,6 +54,7 @@ export const unavailableConversation: ConversationSnapshot = Object.freeze({
   localName: '',
   canConnect: false,
   canSend: false,
+  waitingForDirect: false,
   messages: [],
   path: 'Unknown',
   peerProtocol: 0,
@@ -142,6 +144,7 @@ export function validateConversation(value: unknown): ConversationSnapshot {
       'localName',
       'canConnect',
       'canSend',
+      'waitingForDirect',
       'messages',
       'path',
       'peerProtocol',
@@ -159,6 +162,8 @@ export function validateConversation(value: unknown): ConversationSnapshot {
     !validDisplayName(record.localName) ||
     typeof record.canConnect !== 'boolean' ||
     typeof record.canSend !== 'boolean' ||
+    typeof record.waitingForDirect !== 'boolean' ||
+    (record.waitingForDirect && record.state !== 'connecting') ||
     ![0, 3, 4].includes(record.peerProtocol as number) ||
     typeof record.attachmentsSupported !== 'boolean' ||
     typeof record.contactControlsSupported !== 'boolean' ||
@@ -245,6 +250,7 @@ export function validateConversation(value: unknown): ConversationSnapshot {
     localName: record.localName,
     canConnect: record.canConnect,
     canSend: record.canSend,
+    waitingForDirect: record.waitingForDirect,
     peerProtocol: record.peerProtocol as 0 | 3 | 4,
     attachmentsSupported: record.attachmentsSupported as boolean,
     contactControlsSupported: record.contactControlsSupported as boolean,

@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/zalando/go-keyring"
 	"whatsup/internal/preferences"
+	"whatsup/internal/transport"
 )
 
 type preferenceTestKeys struct {
@@ -76,8 +78,8 @@ func TestAppPreferenceDefaultsAndPrivateNoticeStayAvailableWhileLocked(t *testin
 		t.Fatal(err)
 	}
 	var fields map[string]any
-	// Five original settings plus the three call settings, and nothing private.
-	if json.Unmarshal(wire, &fields) != nil || len(fields) != 8 || fields["trayNoticeSeen"] != nil {
+	// Five original settings, three call settings, and the transport policy.
+	if json.Unmarshal(wire, &fields) != nil || len(fields) != 9 || fields["trayNoticeSeen"] != nil || fields["directTrafficOnly"] != false {
 		t.Fatal("preference DTO exposed non-public internal fields")
 	}
 	if fields["voiceCalls"] != false || fields["callRingMuted"] != false || fields["videoCalls"] != false {
@@ -88,6 +90,60 @@ func TestAppPreferenceDefaultsAndPrivateNoticeStayAvailableWhileLocked(t *testin
 	}
 	if _, err := s.GetAppPreferences(); err == nil {
 		t.Fatal("closed preference controller reopened itself")
+	}
+}
+
+func TestDirectTrafficPreferenceRetiresTransportBeforeReportingSuccess(t *testing.T) {
+	s, _ := configuredPreferences(t, AppPreferenceRuntimeOptions{})
+	if _, err := s.UnlockStorage(); err != nil {
+		t.Fatal(err)
+	}
+	next := preferences.Defaults()
+	for _, strict := range []bool{true, false} {
+		previousRegistry, previousInvitation := s.messages, s.invitations
+		next.DirectTrafficOnly = strict
+		result, err := s.SetAppPreferences(next)
+		if err != nil || result != next || s.GetStatus().StorageState != "locked" {
+			t.Fatalf("delivery change did not persist and lock: %v", err)
+		}
+		if _, err := previousRegistry.Contacts(); err == nil || !previousInvitation.closed {
+			t.Fatal("previous transport generation remained available after a delivery change")
+		}
+		if persisted, err := s.GetAppPreferences(); err != nil || persisted != next {
+			t.Fatalf("locked preference did not retain policy: %v", err)
+		}
+		if _, err := s.UnlockStorage(); err != nil {
+			t.Fatal(err)
+		}
+		want := transport.RelayFallback
+		if strict {
+			want = transport.DirectOnly
+		}
+		if s.messages == previousRegistry || s.invitations.policy != want {
+			t.Fatal("unlock reused retired transports or ignored the persisted policy")
+		}
+		if s.GetStatus().DirectTrafficOnly != strict {
+			t.Fatal("status does not report the active delivery policy")
+		}
+	}
+}
+
+func TestUnreadablePreferencesReportEffectiveDirectTrafficOnly(t *testing.T) {
+	s, _ := configuredPreferences(t, AppPreferenceRuntimeOptions{})
+	prefs := preferences.Defaults()
+	prefs.Notifications = false
+	if _, err := s.SetAppPreferences(prefs); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.directory, preferences.Filename), []byte("synthetic invalid preferences"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.GetAppPreferences(); err == nil {
+		t.Fatal("invalid preferences were reported as readable")
+	}
+	status, err := s.UnlockStorage()
+	if err != nil || !status.DirectTrafficOnly || status.StorageState != "unlocked" || s.invitations.policy != transport.DirectOnly {
+		t.Fatalf("unreadable preferences did not visibly require a direct route: %+v %v", status, err)
 	}
 }
 

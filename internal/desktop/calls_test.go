@@ -1634,3 +1634,71 @@ func TestVideoOverARelayNeedsAnExplicitChoiceAndVideoOffEndsAVideoCallLocally(t 
 		t.Fatal("switching only video off reported voice calls as off")
 	}
 }
+
+func TestCallViewWaitsForTheNativeCaptureGateToClose(t *testing.T) {
+	a, b, contact, _ := callTestPair(t, true, true)
+	placed, err := a.service.StartCall(contact, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	incoming := callState(t, b, contact, "incoming")
+	if _, err := b.service.AnswerCall(contact, incoming.CallID, false); err != nil {
+		t.Fatal(err)
+	}
+	callState(t, a, contact, "active")
+	callState(t, b, contact, "active")
+
+	closing, release := make(chan struct{}), make(chan struct{})
+	unblock := sync.OnceFunc(func() { close(release) })
+	defer unblock()
+	var closingOnce sync.Once
+	b.service.callOptionsMu.Lock()
+	original := b.service.callRuntimeOptions.OnCallCapture
+	b.service.callRuntimeOptions.OnCallCapture = func(open bool) {
+		if !open {
+			closingOnce.Do(func() {
+				close(closing)
+				<-release
+			})
+		}
+		original(open)
+	}
+	b.service.callOptionsMu.Unlock()
+
+	if _, err := a.service.EndCall(contact, placed.CallID); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-closing:
+	case <-time.After(3 * time.Second):
+		t.Fatal("remote hang-up did not request capture closure")
+	}
+
+	type result struct {
+		view        CallView
+		err         error
+		captureOpen bool
+	}
+	started := make(chan struct{})
+	read := make(chan result, 1)
+	go func() {
+		close(started)
+		view, err := b.service.GetCall(contact)
+		read <- result{view, err, b.capOpen.Load()}
+	}()
+	<-started
+	select {
+	case got := <-read:
+		t.Fatalf("call view returned %q before native capture closed (capture=%t)", got.view.State, got.captureOpen)
+	case <-time.After(100 * time.Millisecond):
+	}
+	unblock()
+	select {
+	case got := <-read:
+		if got.err != nil || got.view.State != "idle" || got.captureOpen {
+			t.Fatal("call view did not return idle after capture closed")
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("call view stayed blocked after the capture update")
+	}
+}

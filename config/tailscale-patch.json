@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "module": "tailscale.com",
+  "version": "v1.105.0-pre.0.20261013225543-fb79793d99f5",
+  "patchVersion": 3,
+  "replacement": "./.local/modules/tailscale",
+  "upstreamSum": "h1:LDOp01qRD9ZWKk3BOKTM6nHdmMtWo+sz7Q+j6au9YBU=",
+  "upstreamGoModSum": "h1:cwBO6r4TAtlbDIdnDFJZeJ20bSBW10lbKm/dyLC73Ic=",
+  "purpose": "allow_discovery_without_relaying_wireguard_packets",
+  "upstreamTree": {
+    "sha256": "0a094f593a2b1357148091cb10d49c8c097188ee4d334f45e0b7108867ee41e3",
+    "count": 3007,
+    "size": 22913082
+  },
+  "patchedTree": {
+    "sha256": "ddb1d8a7214dee03aa71925fc116baf66b5892d68f146a71722c3b7cde43efbd",
+    "count": 3007,
+    "size": 22920372
+  },
+  "patch": {
+    "path": "third_party/patches/tailscale-direct-traffic.patch",
+    "sha256": "73bed9618ad0ac66471224743a02f611f55467f8344fa67c9eb25a9af4e6a0e8",
+    "size": 9153
+  },
+  "previousPatchedTrees": [
+    {
+      "patchVersion": 1,
+      "sha256": "b7bad7c7d72061152ce9647292ca57e1fd9c462e5531380f70373a11e727abea",
+      "count": 3007,
+      "size": 22913603
+    },
+    {
+      "patchVersion": 2,
+      "sha256": "cab301a24f5662c01d1f2676bb7ae0848e09575cd7dbd054159692d00bd9dda6",
+      "count": 3007,
+      "size": 22920183
+    }
+  ]
+}

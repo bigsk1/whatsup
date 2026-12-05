@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { packagingTool } from './packaging-tools.mjs';
+import { tailscaleReplacementPath } from './tailscale-patch.mjs';
 import { readJson, validatePackageName, within } from './workflow.mjs';
 
 export function previewArtifactName(version, platform = process.platform, arch = process.arch) {
@@ -89,7 +90,7 @@ export async function createPreviewSBOM({ root, destination, version, binary, so
     const frontend = npmLockComponents(JSON.parse(lockBytes));
     sbom.components.push(...frontend);
     const names = new Set(sbom.components.map((entry) => entry.name));
-    if (!names.has('svelte') || ![...names].some((name) => name.includes('wails')) || ![...names].some((name) => name.includes('tailcat'))) {
+    if (!names.has('svelte') || !names.has(tailscaleReplacementPath) || ![...names].some((name) => name.includes('wails')) || ![...names].some((name) => name.includes('tailcat'))) {
       throw new Error('SBOM is missing the frozen frontend or native module inventories');
     }
     sbom.metadata ??= {};
@@ -98,6 +99,7 @@ export async function createPreviewSBOM({ root, destination, version, binary, so
       { name: 'whatsup:source:commit', value: source.sourceCommit }, { name: 'whatsup:source:dirty', value: String(source.sourceDirty) },
       ...patches.flatMap((patch) => [
         { name: `whatsup:patch:${patch.module}:version`, value: String(patch.patchVersion) },
+        { name: `whatsup:patch:${patch.module}:upstreamVersion`, value: patch.version },
         { name: `whatsup:patch:${patch.module}:manifestSHA256`, value: patch.manifestSHA256 },
         ...(patch.treeSHA256 ? [{ name: `whatsup:patch:${patch.module}:treeSHA256`, value: patch.treeSHA256 }] : []),
       ]));

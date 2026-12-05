@@ -76,6 +76,7 @@ function approved(
 ): ConversationSnapshot {
   return {
     peerProtocol: 0,
+    waitingForDirect: false,
     attachmentsSupported: false,
     contactControlsSupported: false,
     state: 'offline',

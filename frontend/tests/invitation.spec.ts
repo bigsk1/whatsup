@@ -771,7 +771,7 @@ test('the paste field preserves an 8192-byte invitation while the service field 
     dialog.getByLabel('Connection service HTTPS URL'),
   ).toHaveAttribute('maxlength', '2048');
   await expect(dialog.getByRole('checkbox')).toHaveAccessibleName(
-    'I allow this connection service to learn my IP address and availability and relay encrypted connections when needed.',
+    'I allow this connection service to learn my IP address and availability to help the devices find each other. This device can relay encrypted traffic through it when Direct traffic only is off.',
   );
   await dialog.getByRole('radio', { name: 'Paste invitation' }).check();
   const prefix =

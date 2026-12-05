@@ -8,6 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { archiveReviewBuild } from './lib/review-build.mjs';
 import { captureReviewSource } from './lib/review-source.mjs';
 import { verifyTailcatPatch } from './lib/tailcat-patch.mjs';
+import { ensureTailscalePatch, verifyTailscaleDefinition, verifyTailscalePatch } from './lib/tailscale-patch.mjs';
 import { ensureWailsPatch, prepareOfficialToolModule, retainReplacementSums, verifyWailsDefinition, verifyWailsPatch } from './lib/wails-patch.mjs';
 import { replacementAdvisories } from './lib/replacement-advisories.mjs';
 import { installPackagingTools, packagingTool } from './lib/packaging-tools.mjs';
@@ -49,9 +50,13 @@ const commands = new Set([
 function run(executable, args, { cwd = root, capture = false, timeout = 120000, env = {}, mutableGo = false, acceptedStatuses = [0] } = {}) {
   verifyTailcatPatch(root, policy.reviewedGoPins);
   verifyWailsDefinition(root);
+  verifyTailscaleDefinition(root);
   const toolchainOnly = path.basename(executable).replace(/\.exe$/i, '') === 'go' && ['version', 'env', 'telemetry'].includes(args[0]);
   const nodeOnly = path.resolve(executable) === path.resolve(process.execPath);
-  if (!toolchainOnly && !nodeOnly) verifyWailsPatch(root);
+  if (!toolchainOnly && !nodeOnly) {
+    verifyWailsPatch(root);
+    verifyTailscalePatch(root);
+  }
   const childEnvironment = privateToolEnvironment({ ...process.env, GOTOOLCHAIN: 'local', GOFLAGS: `${mutableGo ? '' : '-mod=readonly '}-tags=${privacyTags}`, ...env });
   for (const name of Object.keys(childEnvironment)) if (name.toLowerCase() === 'path') delete childEnvironment[name];
   childEnvironment[process.platform === 'win32' ? 'Path' : 'PATH'] = [
@@ -129,17 +134,19 @@ function requirePinnedTool(name, module, version) {
 }
 
 function patchApprovals() {
-  return [verifyTailcatPatch(root, policy.reviewedGoPins), verifyWailsPatch(root)];
+  return [verifyTailcatPatch(root, policy.reviewedGoPins), verifyWailsPatch(root), verifyTailscalePatch(root)];
 }
 
 function patchEvidence() {
   return patchApprovals().map(({ module, version, patchVersion, manifestSHA256, treeSHA256 }) => ({ module, version, patchVersion, manifestSHA256, ...(treeSHA256 ? { treeSHA256 } : {}) }));
 }
 
-function materializeWails() {
+function materializePatches() {
   const goRoot = run('go', ['env', 'GOROOT'], { capture: true });
-  return ensureWailsPatch(root, { executable: path.join(goRoot, 'bin', process.platform === 'win32' ? 'go.exe' : 'go'),
-    env: privateToolEnvironment({ ...process.env, GOTOOLCHAIN: 'local' }) });
+  const options = { executable: path.join(goRoot, 'bin', process.platform === 'win32' ? 'go.exe' : 'go'),
+    env: privateToolEnvironment({ ...process.env, GOTOOLCHAIN: 'local' }) };
+  ensureWailsPatch(root, options);
+  ensureTailscalePatch(root, options);
 }
 
 function wailsPath() {
@@ -171,6 +178,8 @@ async function doctor() {
   catch (error) { report.go.error = error.message; }
   try { const patch = verifyWailsPatch(root); report.wailsPatch = { ok: true, patchVersion: patch.patchVersion, treeSHA256: patch.treeSHA256 }; }
   catch (error) { report.wailsPatch = { ok: false, error: error.message }; }
+  try { const patch = verifyTailscalePatch(root); report.tailscalePatch = { ok: true, patchVersion: patch.patchVersion, treeSHA256: patch.treeSHA256 }; }
+  catch (error) { report.tailscalePatch = { ok: false, error: error.message }; }
   try { await requireApp(root); report.appSources = true; }
   catch { report.appSources = false; }
   if (flags.includes('--network')) {
@@ -187,7 +196,7 @@ async function doctor() {
   await mkdir(directory, { recursive: true });
   await writeJson(path.join(directory, `doctor-${process.platform}-${process.arch}.json`), report);
   console.log(JSON.stringify(report, null, 2));
-  if (!report.node.ok || !report.go.ok || !report.wailsPatch.ok || report.network?.some((x) => !x.ok)) process.exitCode = 1;
+  if (!report.node.ok || !report.go.ok || !report.wailsPatch.ok || !report.tailscalePatch.ok || report.network?.some((x) => !x.ok)) process.exitCode = 1;
 }
 
 async function toolingTest() {
@@ -222,7 +231,7 @@ function assertTransportPins() {
 }
 
 async function frozenInstall() {
-  materializeWails();
+  materializePatches();
   const lockFiles = ['package-lock.json', 'go.mod', 'go.sum', 'frontend/package.json', 'frontend/package-lock.json'];
   const before = await Promise.all(lockFiles.map((file) => readFile(path.join(root, file))));
   await frozenNpmInstall();
@@ -353,7 +362,7 @@ async function implementedCheck() {
   await requireApp(root);
   requireNativePlatform();
   requireGo();
-  materializeWails();
+  materializePatches();
   const scanner = requirePinnedTool('govulncheck', 'golang.org/x/vuln', policy.govulncheckVersion);
   const wails = wailsPath();
   const manifest = await readJson(path.join(frontendDirectory, 'package.json'));
@@ -375,6 +384,11 @@ async function implementedCheck() {
   // The reviewed replacement is a nested module, so ./... does not include its
   // narrowly scoped offline regression tests. Compile it with this locked graph.
   run('go', ['test', '-mod=readonly', ...(race ? ['-race'] : []), '-count=1', ...goTestFlags, 'github.com/tailscale/tailcat'], { timeout: goTestRunnerTimeout });
+  // Unrelated upstream magicsock test code requires the client metric API.
+  // Only the offline packet-guard tests run, using recorded packets and no sockets.
+  const magicsockTestTags = privacyTags.split(',').filter((tag) => tag !== 'ts_omit_clientmetrics').join(',');
+  run('go', ['test', '-mod=readonly', ...(race ? ['-race'] : []), '-count=1', ...goTestFlags, '-tags', magicsockTestTags,
+    '-run', '^TestWhatsUpDirectOnly', 'tailscale.com/wgengine/magicsock'], { timeout: goTestRunnerTimeout });
   run('go', ['test', '-mod=readonly', ...(race ? ['-race'] : []), '-count=1', ...goTestFlags, '-run', '^TestWhatsUp',
     'github.com/wailsapp/wails/v3/pkg/application', 'github.com/wailsapp/wails/v3/internal/assetserver/webview',
     ...(process.platform === 'win32' ? ['github.com/wailsapp/wails/v3/internal/webview2/pkg/edge'] : [])], { timeout: goTestRunnerTimeout });
@@ -603,6 +617,7 @@ async function build() {
   await requireApp(root);
   requireNativePlatform();
   requireGo();
+  materializePatches();
   run(wailsPath(), ['build'], { timeout: 600000 });
 }
 
@@ -761,6 +776,7 @@ try {
   assertNodeRuntime(process.versions.node, policy.minimumNode);
   verifyTailcatPatch(root, policy.reviewedGoPins);
   verifyWailsDefinition(root);
+  verifyTailscaleDefinition(root);
   if (command === 'doctor') await doctor();
   if (command === 'tooling-test') await toolingTest();
   if (command === 'ci-scope') await runComponentScope(root);

@@ -127,7 +127,7 @@ func NewOngoingListener(ctx context.Context, options OngoingOptions) (*OngoingLi
 	ci, _ := tailcat.ParseAddr(material.endpoint.EncodeForTransport())
 	state.server = &tailcat.Server{Key: material.private, PresharedKey: material.psk,
 		Region: cloneRelayRegion(options.Profile.state.regions[ci.RegionID]), DERPMapURL: options.Record.RelayServiceURL,
-		DisableDERPApplicationStats: true, AllowClient: owned.admit,
+		DisableDERPApplicationStats: true, DirectTrafficOnly: options.Policy == DirectOnly, AllowClient: owned.admit,
 		ServedTCPPorts: []filter.PortRange{}, ServedUDPPorts: []filter.PortRange{}, Logf: func(string, ...any) {}}
 	state.stop = context.AfterFunc(life, func() { _ = owned.Close() })
 	err = state.server.StartContext(life)
@@ -289,7 +289,7 @@ func DialOngoing(ctx context.Context, record storage.PendingRecord, profile *Rel
 		return nil, ErrOngoingTransport
 	}
 	client := &tailcat.Client{Server: material.trusted, Key: material.private, DERPMapURL: record.RelayServiceURL,
-		DisableDERPApplicationStats: true, Logf: func(string, ...any) {}}
+		DisableDERPApplicationStats: true, DirectTrafficOnly: policy == DirectOnly, Logf: func(string, ...any) {}}
 	dial, cancel := context.WithTimeout(ctx, 20*time.Second)
 	conn, err := client.DialTCPPort(dial, ChatPort)
 	cancel()

@@ -60,8 +60,11 @@ port and its local network interface addresses. A saved contact receives them on
 every connection. During setup both devices exchange them before fingerprints
 are approved, so anyone redeeming a live invitation learns them. A malicious
 relay operator can also obtain the local addresses.
-No anonymity or offline mailbox is provided. Strict direct-only is unavailable.
-A sampled Direct/Relayed/Unknown display is not a packet-level policy guarantee.
+**Direct traffic only** blocks conversation traffic over DERP and Tailscale
+peer relays on this device. Enable it on both devices to cover both sides.
+The approved service still handles discovery and can see network metadata.
+See the [security policy](../SECURITY.md) for the limits of this setting.
+WhatsUp provides no anonymity or offline mailbox.
 
 Saved relay services cannot be changed silently by a peer. A service migration
 requires both users' authenticated approval. The operator can update its server
@@ -114,6 +117,8 @@ Recovery exports contain identity, profile, contacts, history and attachments,
 encrypted under a separate recovery passphrase. Import restores the saved
 profile's sharing choices as well as its pictures. Keep exports and secrets
 private.
+Restoring with a replacement OS credential resets this device's app preferences.
+Check **Direct traffic only** after restoring if you use it.
 
 Clear history keeps the contact and cancels unfinished attachments. Queued text
 continues until acknowledged. Forget deletes one contact's local state while

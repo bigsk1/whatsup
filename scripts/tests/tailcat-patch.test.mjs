@@ -32,7 +32,7 @@ async function fixture(t, { link = false } = {}) {
 test('reviewed Tailcat replacement requires actual verified file inventory, not a forged approval', () => {
   const approval = verifyTailcatPatch(root, pins);
   assert.equal(isVerifiedTailcatPatch(approval), true);
-  assert.equal(approval.patchVersion, 2);
+  assert.equal(approval.patchVersion, 3);
   assert.equal(isVerifiedTailcatPatch({ ...approval }), false);
   assert.equal(isVerifiedTailcatPatch(null), false);
   assertReviewedGoGraph(graph, pins, approval);

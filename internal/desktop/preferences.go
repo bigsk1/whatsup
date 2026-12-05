@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"whatsup/internal/preferences"
+	"whatsup/internal/transport"
 )
 
 type AppPreferences = preferences.Values
@@ -63,6 +64,33 @@ func (s *Service) appPreferences() (*appPreferenceState, error) {
 		}
 	}
 	return s.preferenceState, nil
+}
+
+// An unreadable preference must never turn relay fallback on.
+func (s *Service) deliveryPolicyLocked() transport.Policy {
+	var store *preferences.Store
+	if state := s.preferenceState; state != nil {
+		state.mu.Lock()
+		defer state.mu.Unlock()
+		if state.closed {
+			return transport.DirectOnly
+		}
+		store = state.store
+	} else {
+		// A component may open local storage without a configured preference
+		// controller. Read the persisted policy without retaining a writer.
+		var err error
+		store, err = preferences.Open(s.directory, s.keys)
+		if err != nil {
+			return transport.DirectOnly
+		}
+		defer store.Close()
+	}
+	loaded, err := store.Load()
+	if err != nil || loaded.Values.DirectTrafficOnly {
+		return transport.DirectOnly
+	}
+	return transport.RelayFallback
 }
 
 func (s *Service) GetAppPreferences() (AppPreferences, error) {
@@ -137,7 +165,7 @@ func (s *Service) SetAppPreferences(values AppPreferences) (AppPreferences, erro
 	}
 	next := old
 	next.Values = values
-	if err := state.store.Save(next); err != nil {
+	if err := s.saveAppPreferences(state, old, next); err != nil {
 		if changedStartup && state.options.SetStartAtLogin(old.Values.StartAtLogin) != nil {
 			return old.Values, errors.New("App preferences could not be saved or startup restored. Review your operating system startup setting")
 		}
@@ -151,6 +179,24 @@ func (s *Service) SetAppPreferences(values AppPreferences) (AppPreferences, erro
 		s.applyCallSettings(values)
 	}
 	return values, nil
+}
+
+func (s *Service) saveAppPreferences(state *appPreferenceState, old, next preferences.Snapshot) error {
+	if old.Values.DirectTrafficOnly == next.Values.DirectTrafficOnly {
+		return state.store.Save(next)
+	}
+	s.mu.Lock()
+	wasUnlocked := s.state == "unlocked"
+	defer s.finishStorageCall(wasUnlocked)
+	if s.security != nil && s.security.operation != nil {
+		return errors.New("A local security operation is in progress")
+	}
+	// Retire both invitation and contact transports before the setting changes.
+	// Their queues can contain already encrypted packets from the prior mode.
+	if wasUnlocked && s.lockStorageLocked().StorageState != "locked" {
+		return errors.New("Local storage could not be locked")
+	}
+	return state.store.Save(next)
 }
 
 func TrayNoticeSeen(s *Service) (bool, error) {

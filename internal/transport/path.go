@@ -15,7 +15,7 @@ const (
 	PathRelayed Path = "Relayed"
 )
 
-func peerPath(status *ipnstate.Status, approved key.NodePublic) Path {
+func peerPath(status *ipnstate.Status, approved key.NodePublic, directOnly bool) Path {
 	if status == nil || approved.IsZero() {
 		return PathUnknown
 	}
@@ -26,12 +26,15 @@ func peerPath(status *ipnstate.Status, approved key.NodePublic) Path {
 	// A relay region is configured even when direct traffic succeeds. A live
 	// peer-relay path takes precedence; CurAddr identifies ordinary direct UDP.
 	if peer.PeerRelay != "" {
+		if directOnly {
+			return PathUnknown
+		}
 		return PathRelayed
 	}
 	if peer.CurAddr != "" {
 		return PathDirect
 	}
-	if peer.Relay != "" {
+	if !directOnly && peer.Relay != "" {
 		return PathRelayed
 	}
 	return PathUnknown
@@ -52,7 +55,7 @@ func (c *ongoingServerConn) Path() Path {
 	if server == nil || peer.IsZero() {
 		return PathUnknown
 	}
-	result := peerPath(server.Status(), peer)
+	result := peerPath(server.Status(), peer, server.DirectTrafficOnly)
 	state.mu.Lock()
 	defer state.mu.Unlock()
 	if state.closed || state.active != c {
@@ -72,7 +75,7 @@ func (c *ongoingClientConn) Path() Path {
 	}
 	client, peer := c.client, c.peer
 	c.mu.Unlock()
-	result := peerPath(client.Status(), peer)
+	result := peerPath(client.Status(), peer, client.DirectTrafficOnly)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.closed {

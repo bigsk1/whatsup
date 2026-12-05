@@ -6,14 +6,19 @@ import path from 'node:path';
 import test from 'node:test';
 import { assertReleaseContext, changelogSection, parseReleaseChecksums, previewReleaseNotes, releaseArguments, releaseNames, verifyReleasePackage } from '../lib/release-ci.mjs';
 import { sourceToolIdentity } from '../lib/packaging-tools.mjs';
+import { tailscaleReplacementPath, verifyTailscaleDefinition } from '../lib/tailscale-patch.mjs';
 import { fileURLToPath } from 'node:url';
 
 const commit = 'a'.repeat(40);
 const digest = 'b'.repeat(64);
 const scanNames = ['root npm audit', 'frontend npm audit', 'govulncheck', 'Wails CLI binary', 'govulncheck binary',
-  'github.com/tailscale/tailcat upstream version advisories', 'github.com/wailsapp/wails/v3 upstream version advisories'];
+  'github.com/tailscale/tailcat upstream version advisories', 'github.com/wailsapp/wails/v3 upstream version advisories', 'tailscale.com upstream version advisories'];
 const packagingTools = JSON.parse(await readFile(new URL('../../config/packaging-tools.json', import.meta.url), 'utf8'));
 const root = fileURLToPath(new URL('../../', import.meta.url));
+const tailscaleDefinition = verifyTailscaleDefinition(root);
+const tailscalePatch = { module: tailscaleDefinition.manifest.module, version: tailscaleDefinition.manifest.version,
+  patchVersion: tailscaleDefinition.manifest.patchVersion, manifestSHA256: tailscaleDefinition.manifestSHA256,
+  treeSHA256: tailscaleDefinition.manifest.patchedTree.sha256 };
 const sourceTools = Object.fromEntries(await Promise.all(['nfpm', 'cyclonedx-gomod'].map(async (name) => [name, await sourceToolIdentity({ root, name })])));
 const minimumGo = JSON.parse(await readFile(new URL('../../config/toolchain.json', import.meta.url), 'utf8')).minimumGo;
 const arWriterPolicy = JSON.parse(await readFile(new URL('../../config/nfpm-ar-writer.json', import.meta.url), 'utf8'));
@@ -54,11 +59,13 @@ async function fixture(t, platform = 'win32-x64', changes = {}) {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'whatsup-release-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const names = releaseNames('0.1.0', platform);
+  const scans = scanNames.map((name) => name === 'tailscale.com upstream version advisories'
+    ? { name, passed: true, module: tailscalePatch.module, version: tailscalePatch.version, ids: [] } : { name, passed: true });
   const manifest = { version: '0.1.0', platform: platform.split('-')[0], arch: 'x64', sourceCommit: commit,
     sourceDigestSHA256: digest, sourceDirty: false, unsignedPreview: true, schemaVersion: 1,
     signed: false, authenticode: false, inAppUpdatesEnabled: false, releaseEligible: false,
-    checks: { functional: 'passed', integration: 'passed', nativeBuild: 'passed', goRaceEnabled: true,
-      recordedAt: new Date().toISOString(), nativeUIAcceptance: 'not-run-by-this-command', scans: scanNames.map((name) => ({ name, passed: true })) },
+    patches: [tailscalePatch], checks: { functional: 'passed', integration: 'passed', nativeBuild: 'passed', goRaceEnabled: true,
+      recordedAt: new Date().toISOString(), nativeUIAcceptance: 'not-run-by-this-command', scans },
     packaging: toolEvidence(platform === 'win32-x64' ? 'nsis' : 'nfpm', platform),
     sbom: { ...toolEvidence('cyclonedx-gomod', platform),
       format: 'CycloneDX JSON', file: 'sbom.cdx.json' }, ...changes };
@@ -66,13 +73,18 @@ async function fixture(t, platform = 'win32-x64', changes = {}) {
   manifest.files = [{ name: names.installer, size: Buffer.byteLength(installer), sha256: createHash('sha256').update(installer).digest('hex') }];
   manifest.packagingToolScans = [manifest.packaging, manifest.sbom].filter((tool) => tool.kind === 'source')
     .map((tool) => ({ name: tool.name, version: tool.version, binarySHA256: tool.binarySHA256, passed: true, upstreamAr: upstreamAr() }));
+  const properties = [{ name: 'whatsup:source:commit', value: commit }, { name: 'whatsup:source:sha256', value: digest }, { name: 'whatsup:source:dirty', value: 'false' },
+    { name: 'whatsup:patch:tailscale.com:version', value: String(tailscalePatch.patchVersion) },
+    { name: 'whatsup:patch:tailscale.com:upstreamVersion', value: tailscalePatch.version },
+    { name: 'whatsup:patch:tailscale.com:manifestSHA256', value: tailscalePatch.manifestSHA256 },
+    { name: 'whatsup:patch:tailscale.com:treeSHA256', value: tailscalePatch.treeSHA256 }];
   const files = new Map([[names.installer, installer],
-    ['sbom.cdx.json', JSON.stringify({ bomFormat: 'CycloneDX', components: [{ name: 'synthetic component', version: '1.0.0' }],
-      metadata: { properties: [{ name: 'whatsup:source:commit', value: commit }, { name: 'whatsup:source:sha256', value: digest }, { name: 'whatsup:source:dirty', value: 'false' }] } })],
+    ['sbom.cdx.json', JSON.stringify({ bomFormat: 'CycloneDX', components: [{ name: tailscaleReplacementPath }],
+      metadata: { properties } })],
     ['build-manifest.json', JSON.stringify(manifest)]]);
   for (const [name, content] of files) await writeFile(path.join(directory, name), content);
   await writeFile(path.join(directory, 'SHA256SUMS'), [...files].map(([name, content]) => `${createHash('sha256').update(content).digest('hex')}  ${name}\n`).join(''));
-  return { directory, names, context: { ...assertReleaseContext(context), sourceDigestSHA256: digest, packagingTools, sourceTools, minimumGo, arWriterPolicy } };
+  return { directory, names, context: { ...assertReleaseContext(context), sourceDigestSHA256: digest, packagingTools, sourceTools, minimumGo, arWriterPolicy, tailscalePatch } };
 }
 
 test('both platform bundles require checksum-covered provenance and a nonempty SBOM', async (t) => {
@@ -197,6 +209,21 @@ test('a package built under any advisory exception cannot survive bundle assembl
     return manifest;
   });
   await assert.rejects(verifyReleasePackage(value.directory, value.context, 'win32-x64'), /none is approved/);
+});
+
+test('release verifies the exact Tailscale patch and its advisory evidence even when checksums match', async (t) => {
+  for (const mutate of [
+    (manifest) => { manifest.patches[0].treeSHA256 = 'a'.repeat(64); return manifest; },
+    (manifest) => { manifest.checks.scans.at(-1).version = 'v1.0.0'; return manifest; },
+    (manifest) => { manifest.checks.scans.at(-1).ids = ['GO-2099-0001']; return manifest; },
+  ]) {
+    const value = await fixture(t);
+    await rewriteCovered(value, 'build-manifest.json', mutate);
+    await assert.rejects(verifyReleasePackage(value.directory, value.context, 'win32-x64'), /Tailscale patch or upstream advisory evidence/);
+  }
+  const value = await fixture(t);
+  await rewriteCovered(value, 'sbom.cdx.json', (sbom) => { sbom.metadata.properties.pop(); return sbom; });
+  await assert.rejects(verifyReleasePackage(value.directory, value.context, 'win32-x64'), /SBOM Tailscale patch evidence/);
 });
 
 test('all checked-in workflow actions use full commit SHAs', async () => {

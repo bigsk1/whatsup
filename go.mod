@@ -212,3 +212,5 @@ tool (
 replace github.com/tailscale/tailcat => ./third_party/tailcat
 
 replace github.com/wailsapp/wails/v3 => ./.local/modules/wails-v3
+
+replace tailscale.com => ./.local/modules/tailscale

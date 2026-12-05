@@ -187,6 +187,7 @@ export interface Status {
     "storageState": string;
     "networkState": string;
     "directOnlyAvailable": boolean;
+    "directTrafficOnly": boolean;
     "pairingAvailable": boolean;
     "messagingAvailable": boolean;
     "attachmentsAvailable": boolean;

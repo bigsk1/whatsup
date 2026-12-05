@@ -90,6 +90,7 @@ async function desktop(
         : 'Synthetic second'
       : '',
     peerProtocol: state.protocol,
+    waitingForDirect: false,
     attachmentsSupported:
       !state.paused && state.peer === 'connected' && state.protocol === 4,
     contactControlsSupported:

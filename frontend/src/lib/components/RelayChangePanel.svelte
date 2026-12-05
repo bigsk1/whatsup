@@ -131,7 +131,8 @@
           busy ||
           !validRelayURL(draftURL)}
         onchange={(event) => onconsent(event.currentTarget.checked)}
-      /> Allow this service to establish and, when necessary, relay encrypted connections
+      /> Allow this service to establish connections and relay encrypted traffic from
+      this device when Direct traffic only is off
     </label>
     <button
       type="submit"

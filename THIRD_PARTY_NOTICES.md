@@ -70,16 +70,25 @@ required for future binary distributions. Its names and contributors' names do
 not endorse WhatsUp.
 
 WhatsUp's local changes add an explicit opt-out for optional DERP application
-statistics and disable bearer-address debug logging. Unneeded upstream CLI,
+statistics, disable bearer-address debug logging and configure direct traffic
+enforcement for an individual transport. Unneeded upstream CLI,
 web demo, release assets and upstream tests are omitted; retained library helpers
 are not exposed as WhatsUp services. The reviewed source basis, changed files,
 local test and license hashes are recorded in
 [config/tailcat-patch.json](config/tailcat-patch.json). The workflow rejects
-unexpected replacements or file changes. This limited patch does not add
-direct-only enforcement.
+unexpected replacements or file changes.
 
 Source: [reviewed Tailcat revision](https://github.com/tailscale/tailcat/tree/e00cdde6ff787f801361ff85ed085775c775d4c5),
 [upstream BSD-3-Clause license](https://github.com/tailscale/tailcat/blob/e00cdde6ff787f801361ff85ed085775c775d4c5/LICENSE).
+
+## Tailscale
+
+WhatsUp applies a patch to the pinned `tailscale.com` module to enforce the
+direct traffic policy at the packet boundary. The upstream revision and source
+hashes are recorded in [config/tailscale-patch.json](config/tailscale-patch.json).
+The upstream BSD 3-Clause license and copyright notice are identical to the
+[Tailcat license shipped with WhatsUp](third_party/tailcat/LICENSE).
+Source: [reviewed Tailscale revision](https://github.com/tailscale/tailscale/tree/fb79793d99f5).
 
 ## Interface fonts
 

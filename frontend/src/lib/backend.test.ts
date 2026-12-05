@@ -12,6 +12,7 @@ describe('desktop status boundary', () => {
     expect(unavailableStatus).toMatchObject({
       networkState: 'unavailable',
       directOnlyAvailable: false,
+      directTrafficOnly: false,
       pairingAvailable: false,
       messagingAvailable: false,
       attachmentsAvailable: false,

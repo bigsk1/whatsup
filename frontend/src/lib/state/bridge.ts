@@ -46,7 +46,7 @@ function revision(value: unknown): value is number {
 export function validateSummary(value: unknown): ContactSummary {
   const record = object(value);
   if (
-    Object.keys(record).length !== 14 ||
+    Object.keys(record).length !== 15 ||
     typeof record.paused !== 'boolean' ||
     record.paused !== (record.state === 'paused') ||
     !revision(record.unread) ||
@@ -99,6 +99,7 @@ export function validatePage(value: unknown, contactID: string): MessagePage {
     localName: '',
     canConnect: true,
     canSend: true,
+    waitingForDirect: false,
     messages: record.messages,
     path: 'Unknown',
     peerProtocol: 0,

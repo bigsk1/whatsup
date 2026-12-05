@@ -89,7 +89,7 @@ func TestRealCallMediaFlowLivesOnlyWhileOpenedOnALiveStream(t *testing.T) {
 		t.Fatal("could not start disposable ongoing transport")
 	}
 	defer listener.Close()
-	serverStream, clientStream := ongoingConnectionPair(t, ctx, listener, joiner, profile)
+	serverStream, clientStream := ongoingConnectionPair(t, ctx, listener, joiner, profile, RelayFallback)
 	server, isServer := serverStream.(callMediaOpener)
 	client, isClient := clientStream.(callMediaOpener)
 	if !isServer || !isClient {

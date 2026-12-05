@@ -37,7 +37,7 @@
       <span class="contact-details">
         <strong>{contactLabel(contact)}</strong>
         <span class="contact-status tone-{presenceTone(contact.state)}">
-          {connectionLabel(contact.state)}
+          {connectionLabel(contact.state, contact.waitingForDirect)}
         </span>
         <span class="contact-meta">
           <span aria-label="Connection path">

@@ -51,7 +51,7 @@ function form() {
 }
 
 describe('local app preferences', () => {
-  it('defaults to tray and generic notifications with login/name/preview and voice calls off, and rejects extra fields', () => {
+  it('defaults to tray, generic notifications, and automatic traffic routing, and rejects extra fields', () => {
     expect(defaultAppPreferences).toEqual({
       closeToTray: true,
       startAtLogin: false,
@@ -61,10 +61,14 @@ describe('local app preferences', () => {
       voiceCalls: false,
       callRingMuted: false,
       videoCalls: false,
+      directTrafficOnly: false,
     });
     // A preference object from before call settings existed is incomplete.
     const { voiceCalls: _voiceCalls, ...withoutCalls } = defaultAppPreferences;
     expect(() => validateAppPreferences(withoutCalls)).toThrow();
+    const { directTrafficOnly: _directTrafficOnly, ...withoutDirectTraffic } =
+      defaultAppPreferences;
+    expect(() => validateAppPreferences(withoutDirectTraffic)).toThrow();
     expect(() =>
       validateAppPreferences({ ...defaultAppPreferences, endpoint: 'hidden' }),
     ).toThrow();

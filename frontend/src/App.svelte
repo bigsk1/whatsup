@@ -18,7 +18,10 @@
   import { conversationTimeline } from './lib/state/timeline';
   import { createNotificationActivation } from './lib/state/notification-activation';
   import { createHistoryActions } from './lib/state/history';
-  import { createAppPreferences } from './lib/state/preferences';
+  import {
+    createAppPreferences,
+    type AppPreferences,
+  } from './lib/state/preferences';
   import { createSession } from './lib/state/session';
   import ContactList from './lib/components/ContactList.svelte';
   import AttachmentPanel from './lib/components/AttachmentPanel.svelte';
@@ -59,7 +62,11 @@
   // before the desktop is asked and whatever it answers.
   const appPreferences = createAppPreferences(undefined, (next) => {
     // Switching video off ends a video call, so its capture stops here too.
-    if (!next.voiceCalls || (!next.videoCalls && $callsState.current?.video))
+    if (
+      !next.voiceCalls ||
+      (!next.videoCalls && $callsState.current?.video) ||
+      next.directTrafficOnly !== $appPreferencesState.value.directTrafficOnly
+    )
       calls.stopCapture();
   });
   const appPreferencesState = appPreferences.state;
@@ -90,8 +97,12 @@
   const status = $derived($sessionState.status);
   let preferences = $state(readPreferences());
   const native = $derived($sessionState.native);
+  let changingDirectTraffic = $state(false);
   const busy = $derived(
-    $sessionState.busy || $securityState.busy || $securityState.summary.busy,
+    changingDirectTraffic ||
+      $sessionState.busy ||
+      $securityState.busy ||
+      $securityState.summary.busy,
   );
   let notice = $state('');
   let search = $state('');
@@ -321,6 +332,25 @@
     settings.show();
   }
 
+  async function saveAppPreferences(value: AppPreferences) {
+    if (
+      value.directTrafficOnly === $appPreferencesState.value.directTrafficOnly
+    ) {
+      await appPreferences.save(value);
+      return;
+    }
+    if (busy || $appPreferencesState.busy || !status.directOnlyAvailable)
+      return;
+    changingDirectTraffic = true;
+    try {
+      await appPreferences.save(value);
+    } finally {
+      changingDirectTraffic = false;
+      // The desktop can have retired the connection even if a later step failed.
+      if (mounted) await refresh('GetStatus', { reloadPreferences: false });
+    }
+  }
+
   function conversationEnabled() {
     return mounted && native && !busy && status.storageState === 'unlocked';
   }
@@ -477,9 +507,10 @@
     ),
   );
   const connectionLabel = $derived(
-    connecting
-      ? 'Waiting for their device'
-      : describeConnection(conversation.state),
+    describeConnection(
+      connecting ? 'connecting' : conversation.state,
+      conversation.waitingForDirect || (connecting && status.directTrafficOnly),
+    ),
   );
 
   const beginInvitation = (url: string, consent: boolean) =>
@@ -495,7 +526,10 @@
     fingerprint = '',
   ) => pairings.decide(requestID, approve, fingerprint);
 
-  async function refresh(method: StatusMethod = 'GetStatus') {
+  async function refresh(
+    method: StatusMethod = 'GetStatus',
+    { reloadPreferences = true } = {},
+  ) {
     if (busy) return;
     if (method === 'LockStorage' || method === 'UnlockStorage') {
       if (method === 'LockStorage') activation.clear();
@@ -509,7 +543,7 @@
     if (!mounted || result === null) return;
     security.startup(result);
     void security.load();
-    void appPreferences.load();
+    if (reloadPreferences) void appPreferences.load();
     if (result.storageState !== 'unlocked') {
       clearPairing();
       clearConversation();
@@ -1179,8 +1213,14 @@
         {:else if conversation.state === 'connecting'}
           <p class="connection-notice tone-warn" role="status">
             <Icon name="wifi" /><span>
-              Waiting for their device. Both apps need to be online. Retries
-              slow down after several minutes; Go offline stops them.
+              {#if conversation.waitingForDirect}
+                Waiting for a direct connection. Both apps need to be online and
+                able to connect directly. Messages stay queued until a direct
+                connection is available.
+              {:else}
+                Waiting for their device. Both apps need to be online. Retries
+                slow down after several minutes; Go offline stops them.
+              {/if}
             </span>
           </p>
         {:else if conversation.state !== 'connected'}
@@ -1556,7 +1596,7 @@
   {native}
   {busy}
   appPreferences={$appPreferencesState}
-  onapppreferences={(value) => void appPreferences.save(value)}
+  onapppreferences={(value) => void saveAppPreferences(value)}
   onreloadapppreferences={() => void appPreferences.load()}
   security={$securityState}
   onsecurity={securityAction}
@@ -1696,17 +1736,18 @@
         This build is not code-signed. Pairing requires your chosen connection
         service and explicit consent. Messages and attachments use approved
         contact credentials. Files require receiver approval and are never
-        opened automatically. Strict direct-only delivery is unavailable.
+        opened automatically.
       </p>
     </div>
     <p class="muted small">
       Both devices need to be running to exchange messages. Your selected
       connection service learns your IP address and availability and may relay
-      encrypted traffic. In OS-only mode, launch opens local storage and
-      reconnects saved contacts automatically. Go online reconnects after you
-      have gone offline; Connect retries a stopped contact connection. Go
-      offline stops connections and locks local data while keeping saved
-      contacts and history.
+      encrypted traffic. Enable Direct traffic only on both devices to block
+      conversation traffic over DERP and Tailscale peer relays. In OS-only mode,
+      launch opens local storage and reconnects saved contacts automatically. Go
+      online reconnects after you have gone offline; Connect retries a stopped
+      contact connection. Go offline stops connections and locks local data
+      while keeping saved contacts and history.
     </p>
     <p class="muted small">
       WhatsUp keeps redacted troubleshooting logs locally and has no analytics

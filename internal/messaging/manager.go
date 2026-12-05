@@ -29,6 +29,7 @@ var errPeerCapacity = errors.New("authenticated peer conversation capacity reach
 type Snapshot struct {
 	State                    string         `json:"state"`
 	Path                     string         `json:"path"`
+	WaitingForDirect         bool           `json:"waitingForDirect"`
 	Revision                 uint64         `json:"revision"`
 	ContactID                string         `json:"contactID"`
 	PeerFingerprint          string         `json:"peerFingerprint"`
@@ -94,6 +95,7 @@ type managerState struct {
 	wake          chan struct{}
 	workers       sync.WaitGroup
 	factories     Factories
+	delivery      transport.Policy
 	profiles      map[string]*transport.RelayProfile
 	profileOrder  []string
 	routeRefresh  sync.Mutex
@@ -151,6 +153,8 @@ type ContactOptions struct {
 	OnIncoming  func(Incoming)
 	Diagnostics func(diagnostics.Event)
 	Factories   Factories
+	// DirectTrafficOnly stays fixed for this manager's lifetime.
+	DirectTrafficOnly bool
 	// Calls is off by default. See CallOptions.
 	Calls CallOptions
 }
@@ -159,14 +163,18 @@ func newManager(local *identity.Identity, app *storage.ApplicationState, id stri
 	ctx, cancel := context.WithCancel(context.Background())
 	m := &Manager{managerState: &managerState{local: local, application: app, targetID: id, revisions: options.Revisions, onChanged: options.OnChanged, onIncoming: options.OnIncoming, diagnostics: diagnostics.RateLimited(options.Diagnostics), path: transport.PathUnknown, state: "none", revision: 1, ctx: ctx, cancel: cancel, wake: make(chan struct{}, 1), routeRestart: make(chan *routeRestartRequest, 1), profiles: map[string]*transport.RelayProfile{}, attempts: map[*routeAttempt]struct{}{}}}
 	m.calls.options = options.Calls
+	m.delivery = transport.RelayFallback
+	if options.DirectTrafficOnly {
+		m.delivery = transport.DirectOnly
+	}
 	m.factories = Factories{
 		Profile:         transport.FetchRelayProfile,
 		PreferredRegion: func(profile *transport.RelayProfile) (uint16, error) { return profile.PreferredRegion() },
 		Listen: func(ctx context.Context, record storage.PendingRecord, profile *transport.RelayProfile) (Listener, error) {
-			return transport.NewOngoingListener(ctx, transport.OngoingOptions{Record: record, Profile: profile, Policy: transport.RelayFallback, AllowRelayFallback: record.RelayFallbackConsent})
+			return transport.NewOngoingListener(ctx, transport.OngoingOptions{Record: record, Profile: profile, Policy: m.delivery, AllowRelayFallback: record.RelayFallbackConsent})
 		},
 		Dial: func(ctx context.Context, record storage.PendingRecord, profile *transport.RelayProfile) (net.Conn, error) {
-			return transport.DialOngoing(ctx, record, profile, transport.RelayFallback, record.RelayFallbackConsent)
+			return transport.DialOngoing(ctx, record, profile, m.delivery, record.RelayFallbackConsent)
 		},
 	}
 	if options.Factories.Profile != nil {
@@ -334,6 +342,7 @@ func (m *Manager) snapshotLocked(history ...bool) Snapshot {
 			}
 		}
 	}
+	result.WaitingForDirect = result.State == "connecting" && m.delivery == transport.DirectOnly
 	return result
 }
 

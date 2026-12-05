@@ -11,6 +11,7 @@ import (
 	"io"
 	"log"
 	"net"
+	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"sync"
@@ -31,7 +32,7 @@ func TestInvitationRejectsMissingPolicyBeforeStartingNetwork(t *testing.T) {
 	profile := reviewedTestProfile(t)
 	for _, options := range []InvitationOptions{
 		{},
-		{Profile: profile, Policy: DirectOnly, AllowRelayFallback: true},
+		{Profile: profile, Policy: DirectOnly},
 		{Profile: profile, Policy: RelayFallback},
 		{Policy: RelayFallback, AllowRelayFallback: true},
 	} {
@@ -72,21 +73,21 @@ func TestInvitationBuildRequiresReviewedNetworkPrivacyTags(t *testing.T) {
 
 func TestInvitationServerConfigurationHasOnlyFixedPortAndPrivacyControls(t *testing.T) {
 	profile := reviewedTestProfile(t)
-	server, err := newInvitationServer(profile, func(key.NodePublic) bool { return false })
+	server, err := newInvitationServer(profile, DirectOnly, func(key.NodePublic) bool { return false })
 	if err != nil {
 		t.Fatal(err)
 	}
-	if server.Key.IsZero() || server.PresharedKey.IsZero() || server.DisablePresharedKey || !server.DisableDERPApplicationStats || server.AllowClient == nil || server.Logf == nil || server.Region == nil || len(server.ServedTCPPorts) != 0 || len(server.ServedUDPPorts) != 0 || server.OnTCP != nil || server.OnTCPForward != nil || server.OnUDP != nil || server.OnUDPForward != nil || server.AllowProxy != nil {
+	if server.Key.IsZero() || server.PresharedKey.IsZero() || server.DisablePresharedKey || !server.DisableDERPApplicationStats || !server.DirectTrafficOnly || server.AllowClient == nil || server.Logf == nil || server.Region == nil || len(server.ServedTCPPorts) != 0 || len(server.ServedUDPPorts) != 0 || server.OnTCP != nil || server.OnTCPForward != nil || server.OnUDP != nil || server.OnUDPForward != nil || server.AllowProxy != nil {
 		t.Fatal("invitation transport exposed another service or weakened privacy/encryption")
 	}
 	server.Region.Nodes[0].HostName = "mutated.example"
 	if profile.state.regions[900].Nodes[0].HostName != "relay.example" {
 		t.Fatal("runtime could mutate the operator profile")
 	}
-	if _, err := newInvitationServer(nil, func(key.NodePublic) bool { return true }); err == nil {
+	if _, err := newInvitationServer(nil, DirectOnly, func(key.NodePublic) bool { return true }); err == nil {
 		t.Fatal("missing profile selected a public map")
 	}
-	if _, err := newInvitationServer(profile, nil); err == nil {
+	if _, err := newInvitationServer(profile, DirectOnly, nil); err == nil {
 		t.Fatal("fail-open admission hook accepted")
 	}
 }
@@ -150,13 +151,21 @@ func TestInvitationFormattingAndZeroValuesAreClosed(t *testing.T) {
 // certificate override. This fixture uses an exact TLS certificate fingerprint,
 // not disabled TLS verification, and never deploys or contacts a public relay.
 func loopbackRelayProfile(t *testing.T) *RelayProfile {
+	return loopbackRelayProfileWithHandler(t, nil)
+}
+
+func loopbackRelayProfileWithHandler(t *testing.T, wrap func(http.Handler) http.Handler) *RelayProfile {
 	t.Helper()
 	if !networkPrivacyReady || feature.HookProxyFromEnvironment.GetOrNil() != nil || buildfeatures.HasPortMapper || buildfeatures.HasCaptivePortal {
 		t.Skip("real Tailcat check requires the reviewed proxy/portmapper/captive-portal omission tags")
 	}
 	envknob.SetenvForTest(t, "IN_TS_TEST", "true")
 	relay := derpserver.New(key.NewNode(), func(string, ...any) {})
-	server := httptest.NewUnstartedServer(derpserver.Handler(relay))
+	handler := derpserver.Handler(relay)
+	if wrap != nil {
+		handler = wrap(handler)
+	}
+	server := httptest.NewUnstartedServer(handler)
 	server.Config.ErrorLog = log.New(io.Discard, "", 0)
 	server.StartTLS()
 	t.Cleanup(func() { _ = relay.Close(); server.Close() })
@@ -178,10 +187,20 @@ func loopbackRelayProfile(t *testing.T) *RelayProfile {
 }
 
 func TestRealInvitationWireGuardOverDisposableTLSRelay(t *testing.T) {
+	t.Run("automatic", func(t *testing.T) {
+		testRealInvitationWireGuard(t, RelayFallback)
+	})
+	t.Run("direct", func(t *testing.T) {
+		testRealInvitationWireGuard(t, DirectOnly)
+	})
+}
+
+func testRealInvitationWireGuard(t *testing.T, policy Policy) {
+	t.Helper()
 	profile := loopbackRelayProfile(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 24*time.Second)
 	defer cancel()
-	listener, err := NewInvitationListener(ctx, InvitationOptions{Profile: profile, Policy: RelayFallback, AllowRelayFallback: true})
+	listener, err := NewInvitationListener(ctx, InvitationOptions{Profile: profile, Policy: policy, AllowRelayFallback: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,7 +217,7 @@ func TestRealInvitationWireGuardOverDisposableTLSRelay(t *testing.T) {
 	go func() { conn, err := listener.Accept(ctx); accepted <- result{conn, err} }()
 	clientLife, cancelClient := context.WithCancel(ctx)
 	defer cancelClient()
-	client, err := DialInvitation(clientLife, endpoint, profile, RelayFallback, true)
+	client, err := DialInvitation(clientLife, endpoint, profile, policy, true)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -13,6 +13,7 @@ const id = 'AgICAgICAgICAgICAgICAg';
 function approved(): ConversationSnapshot {
   return {
     peerProtocol: 0,
+    waitingForDirect: false,
     attachmentsSupported: false,
     contactControlsSupported: false,
     state: 'offline',
@@ -37,6 +38,21 @@ function approved(): ConversationSnapshot {
 }
 
 describe('public conversation boundary', () => {
+  it('accepts a direct-route wait only while the contact is connecting', () => {
+    const waiting = {
+      ...approved(),
+      state: 'connecting',
+      waitingForDirect: true,
+    };
+    expect(validateConversation(waiting).waitingForDirect).toBe(true);
+    expect(() =>
+      validateConversation({ ...waiting, state: 'connected' }),
+    ).toThrow();
+    expect(() =>
+      validateConversation({ ...waiting, waitingForDirect: 'true' }),
+    ).toThrow();
+  });
+
   it('validates protocol capabilities without granting features to legacy peers and keeps removed contact history', () => {
     const value = approved();
     for (const fields of [

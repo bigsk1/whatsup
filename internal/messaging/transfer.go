@@ -42,9 +42,7 @@ func (m *Manager) attachmentEngine(id string) (*transfer.Engine, error) {
 		MaySend: func(transfer.Record) bool {
 			m.mu.Lock()
 			defer m.mu.Unlock()
-			// This is a bandwidth warning based on a sampled status, not a
-			// packet-boundary promise that a direct path can never use DERP.
-			return m.pathLocked(time.Now()) == transport.PathDirect
+			return m.delivery == transport.DirectOnly || m.pathLocked(time.Now()) == transport.PathDirect
 		},
 	})
 	if err != nil {
@@ -92,9 +90,9 @@ func (r *Registry) Transfers(contactID string) ([]transfer.Summary, error) {
 		}
 		warning := transfer.WithdrawalWarning(record)
 		m.mu.Lock()
-		direct := m.pathLocked(time.Now()) == transport.PathDirect
+		avoidsRelay := m.delivery == transport.DirectOnly || m.pathLocked(time.Now()) == transport.PathDirect
 		m.mu.Unlock()
-		if record.Direction == transfer.Outgoing && record.State != transfer.Draft && record.State != transfer.Complete && record.State != transfer.Declined && record.Offer.Size > transfer.LargeFileBytes && !record.AllowRelayedLarge && !direct {
+		if record.Direction == transfer.Outgoing && record.State != transfer.Draft && record.State != transfer.Complete && record.State != transfer.Declined && record.Offer.Size > transfer.LargeFileBytes && !record.AllowRelayedLarge && !avoidsRelay {
 			warning = "relay-approval"
 		}
 		values = append(values, transfer.Summary{ID: record.Offer.ID, Name: record.Offer.Name, MediaType: record.Offer.MediaType, Size: record.Offer.Size, Direction: record.Direction, State: record.State, TransferredBytes: progress, Warning: warning, RecordedAt: transfer.RecordedAtText(record)})

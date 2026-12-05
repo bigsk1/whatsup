@@ -89,6 +89,7 @@
     appPreferences: {
       value: AppPreferences;
       loaded: boolean;
+      loadFailed: boolean;
       busy: boolean;
       notice: string;
     };
@@ -127,6 +128,8 @@
   let displayName = $state('');
   let shareDisplayName = $state(false);
   let localName = $state('');
+  let directTrafficDialog: HTMLDialogElement;
+  let pendingDirectTraffic = $state<boolean>();
   const unlocked = $derived(native && status.storageState === 'unlocked');
   const contactName = $derived(
     conversation.localName ||
@@ -148,6 +151,53 @@
     { id: 'security', title: 'Security & recovery', icon: 'key' },
     { id: 'privacy', title: 'Privacy & diagnostics', icon: 'shield' },
   ] as const;
+  const appBehaviorOptions = [
+    {
+      key: 'closeToTray',
+      label: 'Keep running when the window closes',
+      help: 'Close to the tray. Choose Quit from the tray to exit.',
+    },
+    {
+      key: 'startAtLogin',
+      label: 'Start WhatsUp when I sign in',
+      help: 'Starts on this OS account only. This is off unless you enable it.',
+    },
+    {
+      key: 'notifications',
+      label: 'Show new-message notifications',
+      help: 'Notifications say only “New message” by default.',
+    },
+    {
+      key: 'notificationName',
+      label: 'Include contact names in notifications',
+      help: 'Allows names on the desktop and its notification history.',
+    },
+    {
+      key: 'notificationPreview',
+      label: 'Include message previews in notifications',
+      help: 'Allows message text on the desktop and its notification history.',
+    },
+    {
+      key: 'voiceCalls',
+      label: 'Allow voice calls',
+      help: 'Uses your microphone only during a call you place or answer. Off unless you turn it on. Headphones are recommended.',
+    },
+    {
+      key: 'callRingMuted',
+      label: 'Silence the ring sound',
+      help: 'Incoming calls still appear on screen.',
+    },
+    {
+      key: 'videoCalls',
+      label: 'Allow video calls',
+      help: 'Uses your camera only during a video call, while your camera is switched on. Needs voice calls on. Off unless you turn it on.',
+    },
+    {
+      key: 'directTrafficOnly',
+      label: 'Direct traffic only',
+      help: 'Enable on both devices to block messages, files and calls over DERP and Tailscale peer relays. DERP still helps the devices find each other.',
+    },
+  ] as const;
   const pageTitle = $derived(pages.find((page) => page.id === selected)!.title);
 
   export function show(page: Page = 'profile') {
@@ -160,6 +210,7 @@
   export function close() {
     if (!open) return;
     open = false;
+    if (directTrafficDialog?.open) directTrafficDialog.close();
     onopenchange(false);
     void tick().then(() => returnFocus?.focus());
   }
@@ -182,6 +233,38 @@
   function choose(page: Page) {
     selected = page;
     void tick().then(() => heading?.focus());
+  }
+  function changeAppPreference(
+    key: keyof AppPreferences,
+    input: HTMLInputElement,
+  ) {
+    const checked = input.checked;
+    if (key === 'directTrafficOnly' && unlocked) {
+      input.checked = appPreferences.value.directTrafficOnly;
+      pendingDirectTraffic = checked;
+      directTrafficDialog.showModal();
+      return;
+    }
+    onapppreferences({ ...appPreferences.value, [key]: checked });
+  }
+  function settleDirectTrafficChange() {
+    const confirmed = directTrafficDialog.returnValue === 'confirm';
+    directTrafficDialog.returnValue = '';
+    const next = pendingDirectTraffic;
+    pendingDirectTraffic = undefined;
+    if (
+      confirmed &&
+      open &&
+      unlocked &&
+      !busy &&
+      appPreferences.loaded &&
+      !appPreferences.busy &&
+      status.directOnlyAvailable &&
+      next !== undefined &&
+      next !== appPreferences.value.directTrafficOnly
+    ) {
+      onapppreferences({ ...appPreferences.value, directTrafficOnly: next });
+    }
   }
 </script>
 
@@ -940,7 +1023,7 @@
                 opens local storage and reconnects saved contacts.
               </p>
               {#key appPreferences.loaded}
-                {#each [{ key: 'closeToTray', label: 'Keep running when the window closes', help: 'Close to the tray. Choose Quit from the tray to exit.' }, { key: 'startAtLogin', label: 'Start WhatsUp when I sign in', help: 'Starts on this OS account only. This is off unless you enable it.' }, { key: 'notifications', label: 'Show new-message notifications', help: 'Notifications say only “New message” by default.' }, { key: 'notificationName', label: 'Include contact names in notifications', help: 'Allows names on the desktop and its notification history.' }, { key: 'notificationPreview', label: 'Include message previews in notifications', help: 'Allows message text on the desktop and its notification history.' }, { key: 'voiceCalls', label: 'Allow voice calls', help: 'Uses your microphone only during a call you place or answer. Off unless you turn it on. Headphones are recommended.' }, { key: 'callRingMuted', label: 'Silence the ring sound', help: 'Incoming calls still appear on screen.' }, { key: 'videoCalls', label: 'Allow video calls', help: 'Uses your camera only during a video call, while your camera is switched on. Needs voice calls on. Off unless you turn it on.' }] as option}
+                {#each appBehaviorOptions as option (option.key)}
                   <label class="settings-toggle-row app-preference-row">
                     <span class="app-preference-copy">
                       <strong id={`app-preference-${option.key}-label`}>
@@ -954,12 +1037,15 @@
                       aria-labelledby={`app-preference-${option.key}-label`}
                       aria-describedby={`app-preference-${option.key}-help`}
                       type="checkbox"
-                      checked={appPreferences.value[
-                        option.key as keyof AppPreferences
-                      ]}
+                      checked={option.key === 'directTrafficOnly' &&
+                      appPreferences.loadFailed
+                        ? status.directTrafficOnly
+                        : appPreferences.value[option.key]}
                       disabled={!native ||
                         !appPreferences.loaded ||
                         appPreferences.busy ||
+                        (option.key === 'directTrafficOnly' &&
+                          (busy || !status.directOnlyAvailable)) ||
                         ((option.key === 'notificationName' ||
                           option.key === 'notificationPreview') &&
                           !appPreferences.value.notifications) ||
@@ -967,10 +1053,7 @@
                           option.key === 'videoCalls') &&
                           !appPreferences.value.voiceCalls)}
                       onchange={(event) =>
-                        onapppreferences({
-                          ...appPreferences.value,
-                          [option.key]: event.currentTarget.checked,
-                        })}
+                        changeAppPreference(option.key, event.currentTarget)}
                     />
                     <span class="toggle-track" aria-hidden="true"></span>
                   </label>
@@ -981,6 +1064,18 @@
                 >
                   {appPreferences.notice}
                 </p>{/if}
+              {#if native && appPreferences.loadFailed && (!unlocked || status.directTrafficOnly)}
+                <p class="muted small" role="status">
+                  {unlocked
+                    ? 'Only direct traffic is allowed while your preferences are unreadable.'
+                    : 'If preferences are still unreadable when you go online, WhatsUp will allow only direct traffic.'}
+                </p>
+              {:else if unlocked && appPreferences.loaded && status.directTrafficOnly && !appPreferences.value.directTrafficOnly}
+                <p class="muted small" role="status">
+                  Only direct traffic is allowed in this session. Go offline and
+                  back online to apply your saved preference.
+                </p>
+              {/if}
               {#if native && !appPreferences.loaded}<button
                   class="secondary-button compact"
                   disabled={appPreferences.busy}
@@ -1191,7 +1286,50 @@
   </section>
 {/if}
 
+<dialog
+  bind:this={directTrafficDialog}
+  class="settings-dialog direct-traffic-dialog"
+  aria-labelledby="direct-traffic-title"
+  aria-describedby="direct-traffic-description"
+  onclose={settleDirectTrafficChange}
+>
+  <div class="dialog-heading">
+    <h2 id="direct-traffic-title">
+      {pendingDirectTraffic
+        ? 'Turn on Direct traffic only?'
+        : 'Turn off Direct traffic only?'}
+    </h2>
+  </div>
+  <p id="direct-traffic-description" class="dialog-body">
+    Changing this setting takes WhatsUp offline, ends active calls and
+    interrupts file transfers. Go online again to reconnect.
+  </p>
+  <form method="dialog" class="dialog-footer">
+    <!-- svelte-ignore a11y_autofocus (focus Cancel when confirming an interruption) -->
+    <button class="secondary-button compact" value="cancel" autofocus>
+      Cancel
+    </button>
+    <button
+      class="primary-button compact"
+      value="confirm"
+      disabled={!unlocked ||
+        busy ||
+        !appPreferences.loaded ||
+        appPreferences.busy}
+    >
+      Change and go offline
+    </button>
+  </form>
+</dialog>
+
 <style>
+  .direct-traffic-dialog:modal {
+    overscroll-behavior: contain;
+  }
+  .direct-traffic-dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
   .settings-workspace {
     display: grid;
     grid-template-columns: 15rem minmax(0, 1fr);

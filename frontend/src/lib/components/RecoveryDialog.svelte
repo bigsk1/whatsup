@@ -86,7 +86,9 @@
         </p>
         {#if preview.credentialResetRequired}<p role="status">
             The existing OS credential is missing or cannot unlock this device’s
-            data. Restoring also replaces that credential.
+            data. Restoring replaces that credential and resets app preferences.
+            Check Direct traffic only under Settings → App behavior after
+            restoring.
           </p>{/if}
         {#if preview.replaceRequired || preview.credentialResetRequired}<label>
             <input type="checkbox" bind:checked={replace} disabled={busy} />

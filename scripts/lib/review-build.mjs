@@ -68,14 +68,15 @@ function validationEvidence(validation = {}) {
 
 function patchEvidence(patches) {
   if (patches === undefined) return undefined;
-  const names = ['github.com/tailscale/tailcat', 'github.com/wailsapp/wails/v3'];
-  if (!Array.isArray(patches) || patches.length !== 2 || new Set(patches.map((entry) => entry?.module)).size !== 2) throw new Error('Both reviewed native patch identities are required');
+  const names = ['github.com/tailscale/tailcat', 'github.com/wailsapp/wails/v3', 'tailscale.com'];
+  if (!Array.isArray(patches) || patches.length !== names.length || new Set(patches.map((entry) => entry?.module)).size !== names.length) throw new Error('All reviewed native patch identities are required');
   return patches.map((entry) => {
+    const materialized = entry?.module !== 'github.com/tailscale/tailcat';
     if (!names.includes(entry?.module) || typeof entry.version !== 'string' || !/^v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(entry.version)
       || !Number.isSafeInteger(entry.patchVersion) || entry.patchVersion < 1 || !digestPattern.test(entry.manifestSHA256)
-      || (entry.module === 'github.com/wailsapp/wails/v3' && !digestPattern.test(entry.treeSHA256))) throw new Error('Invalid reviewed native patch evidence');
+      || (materialized && !digestPattern.test(entry.treeSHA256))) throw new Error('Invalid reviewed native patch evidence');
     return { module: entry.module, version: entry.version, patchVersion: entry.patchVersion, manifestSHA256: entry.manifestSHA256,
-      ...(entry.module === 'github.com/wailsapp/wails/v3' ? { treeSHA256: entry.treeSHA256 } : {}) };
+      ...(materialized ? { treeSHA256: entry.treeSHA256 } : {}) };
   });
 }
 

@@ -367,7 +367,7 @@ func (m *Manager) runListeners(ctx context.Context, routes []approvedRoute) erro
 		first, firstErr := m.relayProfile(ctx, routes[0].record.RelayServiceURL)
 		second, secondErr := m.relayProfile(ctx, routes[1].record.RelayServiceURL)
 		if firstErr == nil && secondErr == nil && first != nil && second != nil {
-			equivalent, _, err := transport.OngoingListenerRelation(listenerOptions(routes[0], first), listenerOptions(routes[1], second))
+			equivalent, _, err := transport.OngoingListenerRelation(m.listenerOptions(routes[0], first), m.listenerOptions(routes[1], second))
 			if err != nil {
 				return err
 			}
@@ -386,8 +386,8 @@ func (m *Manager) runListeners(ctx context.Context, routes []approvedRoute) erro
 	return m.listenRoute(ctx, routes[0])
 }
 
-func listenerOptions(route approvedRoute, profile *transport.RelayProfile) transport.OngoingOptions {
-	return transport.OngoingOptions{Record: route.record, Profile: profile, Policy: transport.RelayFallback, AllowRelayFallback: true}
+func (m *Manager) listenerOptions(route approvedRoute, profile *transport.RelayProfile) transport.OngoingOptions {
+	return transport.OngoingOptions{Record: route.record, Profile: profile, Policy: m.delivery, AllowRelayFallback: route.record.RelayFallbackConsent}
 }
 
 // Two different approved maps can contain the same physical or meshed DERP
@@ -440,7 +440,7 @@ func (m *Manager) visitOverlappingListeners(ctx context.Context, routes []approv
 		first, second := m.profiles[routes[0].record.RelayServiceURL], m.profiles[routes[1].record.RelayServiceURL]
 		m.mu.Unlock()
 		if first.ReadyFor(routes[0].record.RelayServiceURL) && second.ReadyFor(routes[1].record.RelayServiceURL) {
-			equivalent, _, err := transport.OngoingListenerRelation(listenerOptions(routes[0], first), listenerOptions(routes[1], second))
+			equivalent, _, err := transport.OngoingListenerRelation(m.listenerOptions(routes[0], first), m.listenerOptions(routes[1], second))
 			if err != nil {
 				return err
 			}
@@ -474,7 +474,7 @@ func (m *Manager) listenRoute(ctx context.Context, route approvedRoute, alternat
 				if fetchErr != nil {
 					return fetchErr
 				}
-				equivalent, _, compareErr := transport.OngoingListenerRelation(listenerOptions(route, profile), listenerOptions(alternative, other))
+				equivalent, _, compareErr := transport.OngoingListenerRelation(m.listenerOptions(route, profile), m.listenerOptions(alternative, other))
 				if compareErr != nil {
 					return compareErr
 				}

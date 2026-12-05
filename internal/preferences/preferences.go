@@ -48,6 +48,8 @@ type Values struct {
 	// VideoCalls allows video in calls, which uses the camera. It has no
 	// effect unless VoiceCalls is on too, and is off unless switched on.
 	VideoCalls bool `json:"videoCalls"`
+	// DirectTrafficOnly permits relay discovery and requires direct WireGuard traffic.
+	DirectTrafficOnly bool `json:"directTrafficOnly"`
 }
 
 func Defaults() Values { return Values{CloseToTray: true, Notifications: true} }
@@ -61,7 +63,7 @@ type Snapshot struct {
 // later are written only when switched on, so a file saved before they existed
 // still authenticates and canonicalizes unchanged, and a file with every later
 // setting off is readable by the earlier build. An earlier build rejects a
-// file that has one of them on; switch call settings off before downgrading.
+// file that has one of them on.
 type storedValues struct {
 	CloseToTray         bool `json:"closeToTray"`
 	StartAtLogin        bool `json:"startAtLogin"`
@@ -71,6 +73,7 @@ type storedValues struct {
 	VoiceCalls          bool `json:"voiceCalls,omitempty"`
 	CallRingMuted       bool `json:"callRingMuted,omitempty"`
 	VideoCalls          bool `json:"videoCalls,omitempty"`
+	DirectTrafficOnly   bool `json:"directTrafficOnly,omitempty"`
 }
 
 type storedSnapshot struct {

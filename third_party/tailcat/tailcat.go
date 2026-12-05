@@ -101,7 +101,7 @@ var Verbose = false
 
 // WhatsUpPrivacyPatchVersion identifies the narrowly reviewed local privacy
 // hook. The base revision and every module file are checked by the workflow.
-const WhatsUpPrivacyPatchVersion = 2
+const WhatsUpPrivacyPatchVersion = 3
 
 // DefaultDERPMapURL is the URL of the JSON-encoded [tailcfg.DERPMap]
 // that [ConnInfo.Expand] fetches when no alternate DERP map source is
@@ -347,6 +347,7 @@ type locoBackend struct {
 	presharedKey                PresharedKey
 	isServer                    bool
 	disableDERPApplicationStats bool
+	directTrafficOnly           bool
 
 	// discoPublic returns the node's disco public key, memoized to
 	// avoid redoing the curve25519 derivation for every client that
@@ -434,6 +435,10 @@ type Server struct {
 	// DERP statistics. Set before Start or the first Listen. It does not disable
 	// discovery, relay operation or the mandatory WireGuard pre-shared key.
 	DisableDERPApplicationStats bool
+
+	// DirectTrafficOnly permits DERP discovery but requires WireGuard traffic
+	// to use a direct UDP path. Set before Start or the first Listen.
+	DirectTrafficOnly bool
 
 	// Logf is the logger used for debug messages.
 	// If nil, log.Printf is used.
@@ -654,6 +659,7 @@ func (s *Server) startLocked(ctx context.Context) error {
 
 	lb := newLocoBackend(priv, psk)
 	lb.disableDERPApplicationStats = s.DisableDERPApplicationStats
+	lb.directTrafficOnly = s.DirectTrafficOnly
 	lb.logf = logf
 	lb.dm = &tailcfg.DERPMap{}
 	mak.Set(&lb.dm.Regions, reg.RegionID, reg)
@@ -1931,6 +1937,9 @@ func createEngine(logf logger.Logf, lb *locoBackend) (err error) {
 		logf("wgengine.NewUserspaceEngine(tun %q) error: %v", "userspace-networking", err)
 		return err
 	}
+	if lb.directTrafficOnly {
+		sys.MagicSock.Get().EnableDirectTrafficOnly()
+	}
 	sys.Set(e)
 	sys.NetstackRouter.Set(true)
 	return nil
@@ -1956,6 +1965,10 @@ type Client struct {
 	// DisableDERPApplicationStats omits Tailcat's optional application name from
 	// DERP statistics. Set before the client's first use.
 	DisableDERPApplicationStats bool
+
+	// DirectTrafficOnly permits DERP discovery but requires WireGuard traffic
+	// to use a direct UDP path. Set before the client's first use.
+	DirectTrafficOnly bool
 
 	// Logf is the logger used for debug messages. If nil, log.Printf
 	// is used. If set, it must be set before the client's first use.
@@ -2028,6 +2041,7 @@ func (c *Client) initLocked() error {
 	}
 	lb := newLocoBackend(c.nodeKeyLocked(), ci.PresharedKey)
 	lb.disableDERPApplicationStats = c.DisableDERPApplicationStats
+	lb.directTrafficOnly = c.DirectTrafficOnly
 	lb.logf = logf
 	lb.dm = &tailcfg.DERPMap{}
 	lb.serverPub = ci.ServerPublic.NodePublic
@@ -2302,13 +2316,10 @@ func (c *Client) DiscoPing(ctx context.Context) (*ipnstate.PingResult, error) {
 	if err := c.up(ctx); err != nil {
 		return nil, err
 	}
-	c.lb.mu.Lock()
-	nm := c.lb.nm
-	c.lb.mu.Unlock()
-	if nm == nil || len(nm.Peers) == 0 {
+	peer := c.discoveryPeer()
+	if !peer.Valid() {
 		return nil, errors.New("client network map has no server peer")
 	}
-	peer := nm.Peers[0]
 	if peer.Addresses().Len() > 0 {
 		// Disco pings by themselves ride DERP and never trigger the
 		// call-me-maybe endpoint exchange that tunnel traffic does
@@ -2339,6 +2350,58 @@ func (c *Client) DiscoPing(ctx context.Context) (*ipnstate.PingResult, error) {
 	}
 }
 
+func (c *Client) discoveryPeer() tailcfg.NodeView {
+	c.lb.mu.Lock()
+	defer c.lb.mu.Unlock()
+	if c.lb.nm == nil || len(c.lb.nm.Peers) == 0 {
+		return tailcfg.NodeView{}
+	}
+	return c.lb.nm.Peers[0]
+}
+
+// waitForDirectUDP runs after the DERP rendezvous and before the first TCP dial.
+// A WireGuard send with no direct endpoint would be refused locally, and the
+// WireGuard device would then delay retrying its handshake. Use only disco
+// probes here. DiscoPing also injects a TSMP packet into WireGuard.
+func (c *Client) waitForDirectUDP(ctx context.Context) error {
+	peer := c.discoveryPeer()
+	if !peer.Valid() {
+		return errors.New("client network map has no server peer")
+	}
+	mc := c.lb.sys.MagicSock.Get()
+	replies := make(chan error, 1)
+	onReply := func(result *ipnstate.PingResult) {
+		var err error
+		if result.Err != "" {
+			err = errors.New(result.Err)
+		} else if result.Endpoint == "" {
+			return
+		}
+		select {
+		case replies <- err:
+		default:
+		}
+	}
+	retry := time.NewTicker(500 * time.Millisecond)
+	defer retry.Stop()
+	for ctx.Err() == nil {
+		// A DERP pong can arrive first. Direct pongs still reach Magicsock
+		// and teach it a direct address for the next probe to use.
+		mc.Ping(peer, new(ipnstate.PingResult), 0, onReply)
+		select {
+		case err := <-replies:
+			return err
+		case <-retry.C:
+			// Refresh the existing CallMeMaybe advertisement if an early
+			// packet was lost or the peer has not punched through its NAT.
+			c.lb.advertiseEndpoints()
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return ctx.Err()
+}
+
 // Dial opens a connection to the given network/address through the server's
 // WireGuard tunnel. The address is resolved relative to the server.
 //
@@ -2355,9 +2418,16 @@ func (c *Client) Dial(ctx context.Context, network, addr string) (net.Conn, erro
 
 // DialTCPPort opens a TCP connection to the given port on the server.
 // See [Client.Dial] for the lazy startup behavior.
+// In direct-only mode, wait for discovery to confirm a direct UDP path before
+// starting the tunnel handshake.
 func (c *Client) DialTCPPort(ctx context.Context, port uint16) (net.Conn, error) {
 	if err := c.up(ctx); err != nil {
 		return nil, err
+	}
+	if c.lb.directTrafficOnly {
+		if err := c.waitForDirectUDP(ctx); err != nil {
+			return nil, err
+		}
 	}
 	return c.lb.sys.Dialer.Get().UserDial(ctx, "tcp", net.JoinHostPort(c.serverAddr.String(), fmt.Sprint(port)))
 }

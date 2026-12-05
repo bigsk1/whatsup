@@ -426,9 +426,9 @@ func (s *Service) callView(messages *messaging.Registry, contactID string) CallV
 
 // syncCallState records the view and opens or closes the capture gate. If
 // this device has ended the view's call locally, ended is recorded in its
-// place. It returns what was recorded and a function that reports the
-// transitions to the native host; the caller runs that once it has released
-// the refresh lock. It never takes Service.mu.
+// place. The caller holds refresh until capture has been updated. A second
+// refresh must wait even when it has no gate change of its own. Reentrant
+// notifications run after the caller releases refresh. This never takes Service.mu.
 func (s *Service) syncCallState(view, ended CallView) (CallView, func()) {
 	c := &s.calls
 	c.mu.Lock()
@@ -466,19 +466,16 @@ func (s *Service) syncCallState(view, ended CallView) (CallView, func()) {
 		stale, c.media = c.media, nil
 	}
 	c.mu.Unlock()
+	if stale != nil {
+		stale.Close()
+	}
+	options := s.callRuntime()
+	if gateChanged && options.OnCallCapture != nil {
+		options.OnCallCapture(capturing)
+	}
 	return view, func() {
-		if stale != nil {
-			stale.Close()
-		}
 		if freshPicture != nil && freshPicture != stale {
 			freshPicture.wantKeyframe()
-		}
-		options := s.callRuntime()
-		if gateChanged && options.OnCallCapture != nil {
-			// Synchronous on purpose: the gate is settled before the caller
-			// returns the view that prompted it. The host reads the gate's
-			// state when it acts, so the order of these calls does not matter.
-			options.OnCallCapture(capturing)
 		}
 		if ring && options.OnIncomingCall != nil {
 			options.OnIncomingCall()
@@ -526,7 +523,6 @@ func (s *Service) resetCalls() {
 		c.stop = nil
 	}
 	c.mu.Unlock()
-	c.refresh.Unlock()
 	if media != nil {
 		media.Close()
 	}
@@ -534,6 +530,7 @@ func (s *Service) resetCalls() {
 	if wasCapturing && options.OnCallCapture != nil {
 		options.OnCallCapture(false)
 	}
+	c.refresh.Unlock()
 	if options.OnCallChanged != nil {
 		for _, id := range contacts {
 			options.OnCallChanged(CallHint{ContactID: id})

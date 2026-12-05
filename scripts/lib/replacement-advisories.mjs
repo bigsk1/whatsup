@@ -1,12 +1,14 @@
 import { isVerifiedTailcatPatch } from './tailcat-patch.mjs';
 import { isVerifiedWailsPatch } from './wails-patch.mjs';
+import { isVerifiedTailscalePatch } from './tailscale-patch.mjs';
 
 // govulncheck does not attribute advisories to local replacement paths/versions.
 // Keep its source scan and independently query the exact upstream identities.
 export async function replacementAdvisories(approvals, fetcher = fetch) {
-  if (!Array.isArray(approvals) || approvals.length !== 2
-      || approvals.filter(isVerifiedTailcatPatch).length !== 1 || approvals.filter(isVerifiedWailsPatch).length !== 1) {
-    throw new Error('Replacement advisory scans require both verified source approvals');
+  if (!Array.isArray(approvals) || approvals.length !== 3
+      || approvals.filter(isVerifiedTailcatPatch).length !== 1 || approvals.filter(isVerifiedWailsPatch).length !== 1
+      || approvals.filter(isVerifiedTailscalePatch).length !== 1) {
+    throw new Error('Replacement advisory scans require the three verified source approvals');
   }
   const results = [];
   for (const approval of approvals) {

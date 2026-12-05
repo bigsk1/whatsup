@@ -50,6 +50,7 @@ func (m *Manager) bumpLocked() {
 type ContactSummary struct {
 	State                    string `json:"state"`
 	Path                     string `json:"path"`
+	WaitingForDirect         bool   `json:"waitingForDirect"`
 	Revision                 uint64 `json:"revision"`
 	ContactID                string `json:"contactID"`
 	PeerFingerprint          string `json:"peerFingerprint"`
@@ -84,7 +85,12 @@ func (m *Manager) Summary() ContactSummary {
 
 func (m *Manager) summaryLocked() ContactSummary {
 	s := m.snapshotLocked(false)
-	summary := ContactSummary{State: s.State, Path: s.Path, Revision: s.Revision, ContactID: s.ContactID, PeerFingerprint: s.PeerFingerprint, PeerDisplayName: s.PeerDisplayName, LocalName: s.LocalName, Paused: s.State == "paused", CanConnect: s.CanConnect, CanSend: s.CanSend, PeerProtocol: s.PeerProtocol, AttachmentsSupported: s.AttachmentsSupported, ContactControlsSupported: s.ContactControlsSupported}
+	summary := ContactSummary{
+		State: s.State, Path: s.Path, WaitingForDirect: s.WaitingForDirect, Revision: s.Revision,
+		ContactID: s.ContactID, PeerFingerprint: s.PeerFingerprint, PeerDisplayName: s.PeerDisplayName, LocalName: s.LocalName,
+		Paused: s.State == "paused", CanConnect: s.CanConnect, CanSend: s.CanSend, PeerProtocol: s.PeerProtocol,
+		AttachmentsSupported: s.AttachmentsSupported, ContactControlsSupported: s.ContactControlsSupported,
+	}
 	if !m.closed && m.conversation != nil && m.state != "failed" {
 		unread, err := m.conversation.UnreadCount()
 		if err != nil {
@@ -95,6 +101,7 @@ func (m *Manager) summaryLocked() ContactSummary {
 				summary.State = "failed"
 			}
 			summary.Revision, summary.CanConnect, summary.CanSend = m.revision, false, false
+			summary.WaitingForDirect = false
 		} else {
 			summary.Unread = unread
 		}
@@ -162,6 +169,8 @@ type RegistryOptions struct {
 	// joins this callback so it cannot outlive the runtime generation.
 	OnChanged func(Hint)
 	Factories Factories
+	// DirectTrafficOnly applies to all transports created by this registry.
+	DirectTrafficOnly bool
 	// Calls is off by default. The registry gives every contact the same
 	// device call slot, so only one call exists at a time.
 	Calls CallOptions
@@ -190,6 +199,11 @@ type registryState struct {
 func (Registry) String() string               { return "[private WhatsUp contact runtimes]" }
 func (Registry) GoString() string             { return "[private WhatsUp contact runtimes]" }
 func (Registry) MarshalJSON() ([]byte, error) { return nil, ErrUnavailable }
+
+// DirectTrafficOnly reports the policy used for this runtime generation.
+func (r *Registry) DirectTrafficOnly() bool {
+	return r != nil && r.registryState != nil && r.options.DirectTrafficOnly
+}
 
 func NewRegistry(local *identity.Identity, app *storage.ApplicationState, options ...RegistryOptions) (*Registry, error) {
 	if local == nil || app == nil || len(options) > 1 {
@@ -262,7 +276,11 @@ func (r *Registry) ensureLocked(id string) (*Manager, error) {
 	if len(r.managers) >= storage.MaxContacts {
 		return nil, ErrUnavailable
 	}
-	m, err := NewContact(r.local, r.application, id, ContactOptions{Revisions: r.options.Revisions, OnChanged: r.enqueue, OnIncoming: r.options.OnIncoming, Diagnostics: r.options.Diagnostics, Factories: r.options.Factories, Calls: r.options.Calls})
+	m, err := NewContact(r.local, r.application, id, ContactOptions{
+		Revisions: r.options.Revisions, OnChanged: r.enqueue, OnIncoming: r.options.OnIncoming,
+		Diagnostics: r.options.Diagnostics, Factories: r.options.Factories, Calls: r.options.Calls,
+		DirectTrafficOnly: r.options.DirectTrafficOnly,
+	})
 	if err != nil {
 		return nil, err
 	}

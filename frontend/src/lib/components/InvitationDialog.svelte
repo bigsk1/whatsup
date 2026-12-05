@@ -243,15 +243,15 @@
         />
         <span>
           I allow this connection service to learn my IP address and
-          availability and relay encrypted connections when needed.
+          availability to help the devices find each other. This device can
+          relay encrypted traffic through it when Direct traffic only is off.
         </span>
       </label>
       <p class="muted small">
         This choice applies to pairing and your ongoing encrypted connection.
       </p>
       <p class="muted small">
-        Strict direct-only pairing is unavailable. Nothing connects until you
-        select a service, give consent and continue.
+        Nothing connects until you select a service, give consent and continue.
       </p>
     {:else if stage === 'share'}
       <p>

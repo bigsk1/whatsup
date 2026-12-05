@@ -60,9 +60,9 @@ func TestOngoingRejectsPolicyAndSubstitutionBeforeNetwork(t *testing.T) {
 	if listener, err := NewOngoingListener(nil, OngoingOptions{}); listener != nil || err == nil {
 		t.Fatal("nil listener context accepted")
 	}
-	for _, consent := range []bool{false, true} {
-		if listener, err := NewOngoingListener(context.Background(), OngoingOptions{Record: owner, Profile: profile, Policy: DirectOnly, AllowRelayFallback: consent}); listener != nil || !errors.Is(err, ErrDirectOnlyUnavailable) {
-			t.Fatal("ongoing listener silently weakened direct-only")
+	for _, policy := range []Policy{DirectOnly, RelayFallback} {
+		if listener, err := NewOngoingListener(context.Background(), OngoingOptions{Record: owner, Profile: profile, Policy: policy}); listener != nil || !errors.Is(err, ErrRelayConsentRequired) {
+			t.Fatal("ongoing listener used the relay service without consent")
 		}
 	}
 	mutations := []func(*storage.PendingRecord){
@@ -126,7 +126,7 @@ func TestOngoingFormattingAndZeroValuesDoNotExposeCredentials(t *testing.T) {
 	}
 }
 
-func ongoingConnectionPair(t *testing.T, ctx context.Context, listener *OngoingListener, record storage.PendingRecord, profile *RelayProfile) (net.Conn, net.Conn) {
+func ongoingConnectionPair(t *testing.T, ctx context.Context, listener *OngoingListener, record storage.PendingRecord, profile *RelayProfile, policy Policy) (net.Conn, net.Conn) {
 	t.Helper()
 	type accepted struct {
 		conn net.Conn
@@ -134,7 +134,7 @@ func ongoingConnectionPair(t *testing.T, ctx context.Context, listener *OngoingL
 	}
 	ready := make(chan accepted, 1)
 	go func() { conn, err := listener.Accept(ctx); ready <- accepted{conn, err} }()
-	client, err := DialOngoing(ctx, record, profile, RelayFallback, true)
+	client, err := DialOngoing(ctx, record, profile, policy, true)
 	if err != nil {
 		t.Fatalf("ongoing dial failed (fixture deadline reached: %t)", ctx.Err() != nil)
 	}
@@ -190,7 +190,7 @@ func TestRealOngoingPreservesKeysAndEndpointAcrossReconnectAndRestart(t *testing
 		t.Fatal("ongoing listener enabled an unapproved service or weakened privacy")
 	}
 	for attempt := range 2 {
-		server, client := ongoingConnectionPair(t, ctx, listener, joiner, profile)
+		server, client := ongoingConnectionPair(t, ctx, listener, joiner, profile, RelayFallback)
 		requireOngoingBytes(t, client, server)
 		requireOngoingBytes(t, server, client)
 		if attempt == 0 {
@@ -234,7 +234,7 @@ func TestRealOngoingPreservesKeysAndEndpointAcrossReconnectAndRestart(t *testing
 	if err != nil || string(endpoint.EncodeForTransport()) != owner.ServerEndpoint || restarted.state.server.Key.Public().String() != owner.LocalNode || restarted.state.server.Region.RegionID != 900 {
 		t.Fatal("restart replaced node identity, PSK or discovery endpoint")
 	}
-	server, client := ongoingConnectionPair(t, ctx, restarted, joiner, updated)
+	server, client := ongoingConnectionPair(t, ctx, restarted, joiner, updated, RelayFallback)
 	requireOngoingBytes(t, client, server)
 	cancel()
 	if _, err := restarted.AddrEndpoint(); err == nil {

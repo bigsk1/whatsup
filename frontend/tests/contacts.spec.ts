@@ -47,6 +47,7 @@ function contact(
 ): ContactSummary {
   return {
     peerProtocol: 0,
+    waitingForDirect: false,
     attachmentsSupported: false,
     contactControlsSupported: false,
     contactID,

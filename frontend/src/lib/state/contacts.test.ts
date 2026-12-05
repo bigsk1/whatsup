@@ -32,6 +32,7 @@ const contact = (
   unread = 0,
 ): ContactSummary => ({
   peerProtocol: 0,
+  waitingForDirect: false,
   attachmentsSupported: false,
   contactControlsSupported: false,
   state: 'offline',
@@ -98,6 +99,7 @@ function fixture() {
     send: vi.fn(async (id) => snapshot(contact(id, 2), [message()])),
     forget: vi.fn(async () => ({
       peerProtocol: 0 as const,
+      waitingForDirect: false,
       attachmentsSupported: false,
       contactControlsSupported: false,
       state: 'none' as const,

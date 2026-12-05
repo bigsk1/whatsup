@@ -36,6 +36,6 @@ updates:
     assignees: [bigsk1]
 # Transport proposals must also update reviewedGoPins after source/API/security
 # review. The runner rejects a graph that silently differs from those pins.
-# Dependabot cannot see github.com/tailscale/tailcat or the Wails module: both
-# are replaced with reviewed local trees. The project's own advisory scan
-# queries their upstream versions instead.
+# Dependabot does not track the reviewed local replacements for
+# github.com/tailscale/tailcat, tailscale.com or github.com/wailsapp/wails/v3.
+# The project's advisory scan queries their pinned upstream versions.

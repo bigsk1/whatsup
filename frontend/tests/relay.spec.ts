@@ -76,6 +76,7 @@ async function desktop(
     peerFingerprint: 'b'.repeat(64),
     localName: 'Synthetic contact',
     peerProtocol: state.protocol as 0 | 3 | 4,
+    waitingForDirect: false,
     attachmentsSupported: state.peer === 'connected' && state.protocol === 4,
     contactControlsSupported: state.peer === 'connected' && state.controls,
     canSend: state.peer !== 'peer-removed',

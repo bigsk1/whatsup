@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { hasReviewedReplacements } from './materialized-module.mjs';
 
 const moduleName = 'github.com/tailscale/tailcat';
 const moduleVersion = 'v0.7.1-0.20261105151022-e00cdde6ff78';
@@ -38,10 +39,10 @@ export function verifyTailcatPatch(root, pins) {
     const manifestBytes = regularFile(path.join(root, 'config/tailcat-patch.json'), 64 << 10);
     const manifest = JSON.parse(manifestBytes.toString('utf8'));
     if (manifest.schemaVersion !== 1 || manifest.module !== moduleName || manifest.version !== moduleVersion
-        || manifest.upstreamRevision !== revision || manifest.patchVersion !== 2
+        || manifest.upstreamRevision !== revision || manifest.patchVersion !== 3
         || manifest.replacement !== replacementPath || pins?.[moduleName] !== moduleVersion
         || manifest.upstreamRepository !== 'https://github.com/tailscale/tailcat'
-        || JSON.stringify(manifest.purpose) !== JSON.stringify(['derp_application_stats_opt_out', 'disable_bearer_debug_logging', 'readonly_client_status'])
+        || JSON.stringify(manifest.purpose) !== JSON.stringify(['derp_application_stats_opt_out', 'disable_bearer_debug_logging', 'readonly_client_status', 'direct_traffic_only'])
         || !Array.isArray(manifest.files) || manifest.files.length < 5 || manifest.files.length > 64) fail();
     const declared = new Map();
     for (const entry of manifest.files) {
@@ -68,11 +69,7 @@ export function verifyTailcatPatch(root, pins) {
     const localModule = regularFile(path.join(location, 'go.mod'), 1 << 20).toString('utf8');
     if (!/^module github\.com\/tailscale\/tailcat\r?$/m.test(localModule) || /^\s*replace\b/m.test(localModule)) fail();
     const rootModule = regularFile(path.join(root, 'go.mod'), 1 << 20).toString('utf8');
-    const replacements = rootModule.match(/^\s*replace\b.*$/gm) ?? [];
-    const declaredReplacement = `replace ${moduleName} => ${replacementPath}`;
-    const others = replacements.filter((line) => line.trim() !== declaredReplacement);
-    if (!replacements.some((line) => line.trim() === declaredReplacement) || replacements.length !== others.length + 1
-        || others.length > 1 || (others.length === 1 && others[0].trim() !== 'replace github.com/wailsapp/wails/v3 => ./.local/modules/wails-v3')
+    if (!hasReviewedReplacements(rootModule)
         || !rootModule.split(/\r?\n/).some((line) => line.trim() === `${moduleName} ${moduleVersion}`)) fail();
     const approval = Object.freeze({ module: moduleName, version: moduleVersion, path: replacementPath, root,
       manifestSHA256: hash(manifestBytes), patchVersion: manifest.patchVersion });

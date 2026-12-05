@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { applyWailsTextPatch, ensureWailsPatch, isVerifiedWailsPatch, mergeUpstreamChecksumRows, prepareOfficialToolModule, retainReplacementSums, verifyWailsDefinition, verifyWailsPatch, wailsTreeInventory } from '../lib/wails-patch.mjs';
 import { verifyTailcatPatch } from '../lib/tailcat-patch.mjs';
+import { verifyTailscalePatch } from '../lib/tailscale-patch.mjs';
 import { assertReviewedGoGraph, assertToolBuildInfo, validSecurityScans, within } from '../lib/workflow.mjs';
 import { replacementAdvisories } from '../lib/replacement-advisories.mjs';
 
@@ -19,8 +20,8 @@ const target = './.local/modules/wails-v3';
 async function fixture(t) {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'whatsup-wails-patch-'));
   t.after(async () => { assert.ok(within(os.tmpdir(), directory)); await rm(directory, { recursive: true, force: true }); });
-  for (const name of ['config', 'third_party/patches', '.local/modules/wails-v3/pkg']) await mkdir(path.join(directory, name), { recursive: true });
-  for (const name of ['go.mod', 'go.sum', 'third_party/patches/wails-v3-native.patch']) await cp(path.join(root, name), path.join(directory, name));
+  for (const name of ['config', 'third_party/patches', '.local/modules/wails-v3/pkg', '.local/modules/tailscale']) await mkdir(path.join(directory, name), { recursive: true });
+  for (const name of ['go.mod', 'go.sum', 'third_party/patches/wails-v3-native.patch', 'third_party/patches/tailscale-direct-traffic.patch']) await cp(path.join(root, name), path.join(directory, name));
   const location = path.join(directory, target);
   await writeFile(path.join(location, 'go.mod'), `module ${wails}\n\ngo 1.27.4\n`);
   await writeFile(path.join(location, 'pkg/native.go'), 'package application\n// Synthetic inventory; never compiled.\n');
@@ -28,6 +29,12 @@ async function fixture(t) {
   const inventory = wailsTreeInventory(location);
   manifest.patchedTree = { sha256: inventory.sha256, count: inventory.count, size: inventory.size };
   await writeFile(path.join(directory, 'config/wails-patch.json'), JSON.stringify(manifest));
+  const tailscale = path.join(directory, '.local/modules/tailscale');
+  await writeFile(path.join(tailscale, 'go.mod'), 'module tailscale.com\n\ngo 1.27.4\n');
+  const tailscaleManifest = JSON.parse(await readFile(path.join(root, 'config/tailscale-patch.json'), 'utf8'));
+  const { sha256, count, size } = wailsTreeInventory(tailscale);
+  tailscaleManifest.patchedTree = tailscaleManifest.upstreamTree = { sha256, count, size };
+  await writeFile(path.join(directory, 'config/tailscale-patch.json'), JSON.stringify(tailscaleManifest));
   return directory;
 }
 
@@ -154,22 +161,22 @@ test('official tools keep all committed requirements/sums and remove exactly the
 });
 
 test('replacement scans use verified upstream versions and fail closed on transport/malformed results', async (t) => {
-  const directory = await fixture(t); const approvals = [verifyTailcatPatch(root, policy.reviewedGoPins), verifyWailsPatch(directory)]; const queries = [];
+  const directory = await fixture(t); const approvals = [verifyTailcatPatch(root, policy.reviewedGoPins), verifyWailsPatch(directory), verifyTailscalePatch(directory)]; const queries = [];
   const result = await replacementAdvisories(approvals, async (url, options) => { assert.equal(url, 'https://api.osv.dev/v1/query'); assert.equal(options.redirect, 'error'); queries.push(JSON.parse(options.body)); return new Response('{}'); });
   assert.equal(result.every((entry) => entry.passed), true); assert.deepEqual(queries.map((q) => [q.package.name, q.version]), approvals.map((a) => [a.module, a.version]));
   const advisory = await replacementAdvisories(approvals, async () => new Response('{"vulns":[{"id":"GO-2099-0001"}]}')); assert.equal(advisory[0].passed, false);
   await assert.rejects(() => replacementAdvisories(approvals, async () => new Response('', { status: 503 })), /query failed/);
   await assert.rejects(() => replacementAdvisories(approvals, async () => new Response('not-json')), /Malformed/);
-  await assert.rejects(() => replacementAdvisories([approvals[0], { ...approvals[1] }], async () => { throw new Error('must not fetch'); }), /verified source approvals/);
+  await assert.rejects(() => replacementAdvisories([approvals[0], approvals[1], { ...approvals[2] }], async () => { throw new Error('must not fetch'); }), /verified source approvals/);
 });
 
 test('review evidence requires each version-aware advisory gate exactly once', () => {
   const scans = ['root npm audit', 'frontend npm audit', 'govulncheck', 'Wails CLI binary', 'govulncheck binary',
-    'github.com/tailscale/tailcat upstream version advisories', 'github.com/wailsapp/wails/v3 upstream version advisories'].map((name) => ({ name, passed: true }));
+    'github.com/tailscale/tailcat upstream version advisories', 'github.com/wailsapp/wails/v3 upstream version advisories', 'tailscale.com upstream version advisories'].map((name) => ({ name, passed: true }));
   assert.equal(validSecurityScans(scans), true);
   assert.equal(validSecurityScans(scans.slice(0, 5)), false);
-  assert.equal(validSecurityScans([...scans.slice(0, 6), scans[5]]), false);
-  assert.equal(validSecurityScans([...scans.slice(0, 6), { name: scans[6].name }]), false);
+  assert.equal(validSecurityScans([...scans.slice(0, 7), scans[5]]), false);
+  assert.equal(validSecurityScans([...scans.slice(0, 7), { name: scans[7].name }]), false);
   assert.equal(validSecurityScans(scans.map((scan) => ({ ...scan, passed: false }))), true);
 });
 

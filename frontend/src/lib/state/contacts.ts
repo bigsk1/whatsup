@@ -70,7 +70,12 @@ export function contactLabel(
   return contact.localName || contact.peerDisplayName || 'Approved contact';
 }
 
-export function connectionLabel(state: ConversationSnapshot['state']): string {
+export function connectionLabel(
+  state: ConversationSnapshot['state'],
+  waitingForDirect = false,
+): string {
+  if (state === 'connecting' && waitingForDirect)
+    return 'Waiting for a direct connection';
   return (
     (
       {

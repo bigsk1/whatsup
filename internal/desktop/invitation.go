@@ -64,6 +64,7 @@ type invitationControl struct {
 	bootstrapFailed bool
 	onChanged       func()
 	legacyFixture   bool // trusted Go-only domain fixture; production is always v2
+	policy          transport.Policy
 	listen          func(context.Context, string, bool) (invitationListener, error)
 	dial            func(context.Context, address.Endpoint, string, bool) (net.Conn, error)
 }
@@ -78,31 +79,31 @@ type invitationJob struct {
 	manager  *pairing.Manager
 }
 
-func newInvitationControl(local *identity.Identity, flow *pairflow.Coordinator) *invitationControl {
-	return &invitationControl{local: local, flow: flow,
+func newInvitationControl(local *identity.Identity, flow *pairflow.Coordinator, policy transport.Policy) *invitationControl {
+	return &invitationControl{local: local, flow: flow, policy: policy,
 		listen: func(ctx context.Context, url string, consent bool) (invitationListener, error) {
-			if err := transport.ValidatePolicy(transport.RelayFallback, consent); err != nil {
+			if err := transport.ValidatePolicy(policy, consent); err != nil {
 				return nil, err
 			}
 			profile, err := transport.FetchRelayProfile(ctx, url)
 			if err != nil {
 				return nil, err
 			}
-			listener, err := transport.NewInvitationListener(ctx, transport.InvitationOptions{Profile: profile, Policy: transport.RelayFallback, AllowRelayFallback: consent})
+			listener, err := transport.NewInvitationListener(ctx, transport.InvitationOptions{Profile: profile, Policy: policy, AllowRelayFallback: consent})
 			if err != nil {
 				return nil, err
 			}
 			return &selectedInvitationListener{invitationListener: listener, profile: profile}, nil
 		},
 		dial: func(ctx context.Context, endpoint address.Endpoint, url string, consent bool) (net.Conn, error) {
-			if err := transport.ValidatePolicy(transport.RelayFallback, consent); err != nil {
+			if err := transport.ValidatePolicy(policy, consent); err != nil {
 				return nil, err
 			}
 			profile, err := transport.FetchRelayProfile(ctx, url)
 			if err != nil {
 				return nil, err
 			}
-			conn, err := transport.DialInvitation(ctx, endpoint, profile, transport.RelayFallback, consent)
+			conn, err := transport.DialInvitation(ctx, endpoint, profile, policy, consent)
 			if err != nil {
 				return nil, err
 			}
@@ -113,8 +114,8 @@ func newInvitationControl(local *identity.Identity, flow *pairflow.Coordinator) 
 
 func (c *invitationControl) begin(consent bool, expires time.Time) (*invitationJob, error) {
 	defer c.changed()
-	if transport.ValidatePolicy(transport.RelayFallback, consent) != nil || !time.Now().Before(expires) {
-		return nil, errors.New("Encrypted relay consent is required; direct-only pairing is unavailable")
+	if transport.ValidatePolicy(c.policy, consent) != nil || !time.Now().Before(expires) {
+		return nil, errors.New("Approve the relay service before starting pairing")
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()

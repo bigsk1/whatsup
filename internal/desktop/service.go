@@ -17,9 +17,10 @@ import (
 	"whatsup/internal/messaging"
 	"whatsup/internal/pairflow"
 	"whatsup/internal/storage"
+	"whatsup/internal/transport"
 )
 
-const Version = "0.2.2"
+const Version = "0.2.3"
 
 type Status struct {
 	Version              string `json:"version"`
@@ -27,6 +28,7 @@ type Status struct {
 	StorageState         string `json:"storageState"`
 	NetworkState         string `json:"networkState"`
 	DirectOnlyAvailable  bool   `json:"directOnlyAvailable"`
+	DirectTrafficOnly    bool   `json:"directTrafficOnly"`
 	PairingAvailable     bool   `json:"pairingAvailable"`
 	MessagingAvailable   bool   `json:"messagingAvailable"`
 	AttachmentsAvailable bool   `json:"attachmentsAvailable"`
@@ -87,7 +89,7 @@ func NewWithEvents(directory string, keys storage.KeyStore, record func(diagnost
 }
 
 func (s *Service) status() Status {
-	status := Status{Version: Version, IdentityFingerprint: s.fingerprint, StorageState: s.state, NetworkState: "unavailable", PairingAvailable: s.state == "unlocked" && s.invitations != nil}
+	status := Status{Version: Version, IdentityFingerprint: s.fingerprint, StorageState: s.state, NetworkState: "unavailable", DirectOnlyAvailable: true, PairingAvailable: s.state == "unlocked" && s.invitations != nil}
 	if protection, err := storage.InspectProtectionWithKeys(s.directory, s.keys); err == nil {
 		status.RequiresPassphrase = protection.RequiresPassphrase
 	}
@@ -97,6 +99,7 @@ func (s *Service) status() Status {
 	}
 	status.AttachmentsAvailable = s.state == "unlocked" && s.attachments != nil && s.attachments.session != nil
 	if s.state == "unlocked" && s.messages != nil {
+		status.DirectTrafficOnly = s.messages.DirectTrafficOnly()
 		contacts, err := s.messages.Contacts()
 		if err == nil {
 			for _, contact := range contacts {
@@ -128,7 +131,11 @@ func makeControllers(s *Service, local *identity.Identity, app *storage.Applicat
 		s.observeCall(registry.Load(), hint.ContactID)
 		notify(hint)
 	}
-	messages, err := messaging.NewRegistry(local, app, messaging.RegistryOptions{Revisions: revisions, OnChanged: observed, OnIncoming: options.OnIncoming, Diagnostics: record, Factories: options.Factories, Calls: s.callOptions()})
+	delivery := s.deliveryPolicyLocked()
+	messages, err := messaging.NewRegistry(local, app, messaging.RegistryOptions{
+		Revisions: revisions, OnChanged: observed, OnIncoming: options.OnIncoming, Diagnostics: record,
+		Factories: options.Factories, Calls: s.callOptions(), DirectTrafficOnly: delivery == transport.DirectOnly,
+	})
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -146,7 +153,7 @@ func makeControllers(s *Service, local *identity.Identity, app *storage.Applicat
 		messages.Close()
 		return nil, nil, nil, err
 	}
-	control := newInvitationControl(local, flow)
+	control := newInvitationControl(local, flow, delivery)
 	control.onChanged = func() {
 		if options.OnPairingChanged != nil {
 			options.OnPairingChanged(PairingHint{})

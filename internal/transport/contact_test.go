@@ -78,24 +78,25 @@ func testOptions(t *testing.T) ServerOptions {
 	return options
 }
 
-func TestUnavailablePolicyNeverConstructsTransport(t *testing.T) {
-	for _, approved := range []bool{false, true} {
+func TestPolicyRequiresConsentAndConfiguresTransport(t *testing.T) {
+	for _, policy := range []Policy{DirectOnly, RelayFallback} {
 		options := testOptions(t)
-		options.Policy, options.AllowRelayFallback = DirectOnly, approved
-		if transport, err := NewContactServer(options); !errors.Is(err, ErrDirectOnlyUnavailable) || transport != nil {
-			t.Fatal("direct-only transport must remain unavailable regardless of relay consent")
+		options.Policy, options.AllowRelayFallback = policy, false
+		if server, err := NewContactServer(options); !errors.Is(err, ErrRelayConsentRequired) || server != nil {
+			t.Fatal("selected relay service used without explicit consent")
+		}
+		options.AllowRelayFallback = true
+		server, err := NewContactServer(options)
+		if err != nil || server.server.DirectTrafficOnly != (policy == DirectOnly) {
+			t.Fatal("requested transport policy was not passed to Tailcat")
 		}
 	}
 	options := testOptions(t)
-	options.AllowRelayFallback = false
-	if _, err := NewContactServer(options); !errors.Is(err, ErrRelayConsentRequired) {
-		t.Fatal("relay fallback started without explicit consent")
-	}
 	options.Policy = Policy(255)
 	if _, err := NewContactServer(options); !errors.Is(err, ErrInvalidPolicy) {
 		t.Fatal("unknown policy did not fail closed")
 	}
-	if _, err := NewContactServer(ServerOptions{}); !errors.Is(err, ErrDirectOnlyUnavailable) {
+	if _, err := NewContactServer(ServerOptions{}); !errors.Is(err, ErrInvalidPolicy) {
 		t.Fatal("zero configuration did not fail closed")
 	}
 }

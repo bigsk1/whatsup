@@ -61,10 +61,13 @@ async function fixture(page: Page) {
       paused: false,
       path: 'Direct',
       peerProtocol: 0,
+      waitingForDirect: false,
       attachmentsSupported: false,
       contactControlsSupported: false,
     },
     failSave: false,
+    failLoad: false,
+    effectiveDirect: false,
     messages: [] as ConversationMessage[],
     holdStatus: undefined as undefined | (() => Promise<void>),
   };
@@ -105,10 +108,17 @@ async function fixture(page: Page) {
         await hold();
       }
       if (operation === 'LockStorage') state.storage = 'locked';
-      if (operation === 'UnlockStorage') state.storage = 'unlocked';
+      if (operation === 'UnlockStorage') {
+        state.storage = 'unlocked';
+        state.effectiveDirect =
+          state.failLoad || state.preferences.directTrafficOnly;
+      }
       await route.fulfill({
         json: {
           ...unavailableStatus,
+          directOnlyAvailable: true,
+          directTrafficOnly:
+            state.storage === 'unlocked' && state.effectiveDirect,
           storageState: state.storage,
           identityFingerprint:
             state.storage === 'unlocked' ? 'a'.repeat(64) : '',
@@ -122,9 +132,17 @@ async function fixture(page: Page) {
         revision: state.contact.revision + 1,
       };
       await route.fulfill({ json: state.contact });
-    } else if (operation === 'GetAppPreferences')
-      await route.fulfill({ json: state.preferences });
-    else if (operation === 'SetAppPreferences') {
+    } else if (operation === 'GetAppPreferences') {
+      if (state.failLoad)
+        await route.fulfill({
+          status: 503,
+          json: {
+            kind: 'RuntimeError',
+            message: 'SYNTHETIC-PRIVATE-SETTINGS-ERROR',
+          },
+        });
+      else await route.fulfill({ json: state.preferences });
+    } else if (operation === 'SetAppPreferences') {
       if (state.failSave)
         await route.fulfill({
           status: 503,
@@ -134,7 +152,10 @@ async function fixture(page: Page) {
           },
         });
       else {
-        state.preferences = args[0];
+        const next = args[0] as AppPreferences;
+        if (next.directTrafficOnly !== state.preferences.directTrafficOnly)
+          state.storage = 'locked';
+        state.preferences = next;
         await route.fulfill({ json: state.preferences });
       }
     } else if (operation === 'GetProfile')
@@ -185,7 +206,7 @@ for (const viewport of [
       exact: true,
     });
     const rows = card.locator('label');
-    await expect(rows).toHaveCount(8);
+    await expect(rows).toHaveCount(9);
     // Voice calls are off until switched on, and the ring and video options
     // wait for them.
     await expect(
@@ -394,6 +415,154 @@ test('preference failures show a fixed error and require reload before more chan
     settings.getByLabel('Start WhatsUp when I sign in', { exact: false }),
   ).not.toBeChecked();
   expect(errors).toEqual([]);
+});
+
+test('changing direct traffic only confirms the interruption before saving and locking', async ({
+  page,
+}) => {
+  const { state, calls, errors } = await fixture(page);
+  await page.goto('/');
+  await expect(page.getByLabel('Conversation connection path')).toHaveText(
+    '· Direct',
+  );
+  const openSettings = page.getByRole('button', {
+    name: 'Open settings',
+    exact: true,
+  });
+  const settings = page.getByRole('region', { name: 'Settings', exact: true });
+  const direct = settings.getByRole('checkbox', {
+    name: 'Direct traffic only',
+  });
+  const openAppBehavior = async () => {
+    await openSettings.click();
+    await settings.getByRole('button', { name: 'App behavior' }).click();
+    await expect(direct).toBeEnabled();
+  };
+
+  for (const enabled of [true, false]) {
+    await openAppBehavior();
+    await expect(direct).toBeChecked({ checked: !enabled });
+    const confirm = page.getByRole('dialog', {
+      name: enabled
+        ? 'Turn on Direct traffic only?'
+        : 'Turn off Direct traffic only?',
+    });
+    await direct.press('Space');
+    await expect(confirm).toContainText('interrupts file transfers');
+    await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(confirm).toBeHidden();
+    await expect(direct).toBeFocused();
+    await expect(direct).toBeChecked({ checked: !enabled });
+    expect(state.preferences.directTrafficOnly).toBe(!enabled);
+    expect(state.storage).toBe('unlocked');
+    await direct.press('Space');
+    await confirm
+      .getByRole('button', { name: 'Change and go offline' })
+      .click();
+    await expect.poll(() => state.preferences.directTrafficOnly).toBe(enabled);
+    await expect(direct).toBeChecked({ checked: enabled });
+    await expect(
+      settings.getByText('Storage locked', { exact: true }),
+    ).toBeVisible();
+    await settings.getByRole('button', { name: 'Back to chats' }).click();
+    await expect(page.getByLabel('Conversation connection path')).toHaveCount(
+      0,
+    );
+    await page.getByRole('button', { name: 'Go online', exact: true }).click();
+    await expect(page.getByLabel('Conversation connection path')).toHaveText(
+      '· Direct',
+    );
+  }
+  expect(calls.filter((call) => call.operation === 'LockStorage')).toHaveLength(
+    0,
+  );
+  expect(
+    calls.filter((call) => call.operation === 'UnlockStorage'),
+  ).toHaveLength(2);
+  expect(
+    calls.filter((call) => call.operation === 'SetAppPreferences'),
+  ).toHaveLength(2);
+  expect(errors).toEqual([]);
+});
+
+test('unreadable preferences show the authoritative direct-only policy and disable changes', async ({
+  page,
+}) => {
+  const { state, calls } = await fixture(page);
+  state.failLoad = true;
+  state.effectiveDirect = true;
+  await page.goto('/');
+  await page
+    .getByRole('button', { name: 'Open settings', exact: true })
+    .click();
+  const settings = page.getByRole('region', { name: 'Settings', exact: true });
+  await settings.getByRole('button', { name: 'App behavior' }).click();
+  const direct = settings.getByRole('checkbox', {
+    name: 'Direct traffic only',
+  });
+  await expect(
+    settings.getByText(
+      'Only direct traffic is allowed while your preferences are unreadable.',
+    ),
+  ).toBeVisible();
+  await expect(direct).toBeChecked();
+  await expect(direct).toBeDisabled();
+  expect(
+    calls.filter((call) => call.operation === 'SetAppPreferences'),
+  ).toHaveLength(0);
+
+  state.failLoad = false;
+  await settings
+    .getByRole('button', { name: 'Reload app preferences' })
+    .click();
+  await expect(direct).toBeEnabled();
+  await expect(direct).not.toBeChecked();
+  await expect(
+    settings.getByText('Only direct traffic is allowed in this session.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+});
+
+test('direct-only connecting explains the route wait and clears it when connected', async ({
+  page,
+}) => {
+  const { state } = await fixture(page);
+  state.effectiveDirect = true;
+  state.contact = {
+    ...state.contact,
+    state: 'connecting',
+    waitingForDirect: true,
+    path: 'Unknown',
+  };
+  await page.goto('/');
+  await expect(
+    page.getByText(
+      'Both apps need to be online and able to connect directly.',
+      { exact: false },
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Conversation with Approved contact' }),
+  ).toContainText('Waiting for a direct connection');
+  await expect(
+    page.getByText('Waiting for their device.', { exact: false }),
+  ).toBeHidden();
+  state.contact = {
+    ...state.contact,
+    revision: 2,
+    state: 'connected',
+    waitingForDirect: false,
+    path: 'Direct',
+  };
+  await contactHint(page, contactID, 2);
+  await expect(page.getByLabel('Conversation connection path')).toHaveText(
+    '· Direct',
+  );
+  await expect(
+    page.getByText('Waiting for a direct connection', { exact: false }),
+  ).toBeHidden();
 });
 
 test('live path display follows authoritative hints, resets when stale or offline, and clears on Go offline', async ({

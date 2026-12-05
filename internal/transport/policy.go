@@ -8,24 +8,23 @@ import "errors"
 type Policy uint8
 
 const (
-	DirectOnly Policy = iota
+	invalidPolicy Policy = iota
+	DirectOnly
 	RelayFallback
 )
 
 var (
-	ErrDirectOnlyUnavailable = errors.New("strict direct-only delivery is unavailable")
-	ErrRelayConsentRequired  = errors.New("encrypted relay fallback requires explicit approval")
-	ErrInvalidPolicy         = errors.New("unknown delivery policy")
+	ErrRelayConsentRequired = errors.New("selected relay service requires explicit approval")
+	ErrInvalidPolicy        = errors.New("unknown delivery policy")
 )
 
 // ValidatePolicy is called before constructing or starting a transport. Tailcat's
 // path status is intentionally not used: a snapshot cannot control retransmission.
-// DirectOnly remains unavailable even if discovery reports a direct path.
+// Even direct-only transport needs approval to contact the selected service for
+// discovery. Active transport policy determines whether it can carry payloads.
 func ValidatePolicy(policy Policy, relayApproved bool) error {
 	switch policy {
-	case DirectOnly:
-		return ErrDirectOnlyUnavailable
-	case RelayFallback:
+	case DirectOnly, RelayFallback:
 		if !relayApproved {
 			return ErrRelayConsentRequired
 		}

@@ -230,6 +230,7 @@ func NewContactServer(options ServerOptions) (*ContactServer, error) {
 		// into application logs; provide only generic typed errors to the caller.
 		Logf:                        func(string, ...any) {},
 		DisableDERPApplicationStats: true,
+		DirectTrafficOnly:           options.Policy == DirectOnly,
 	}
 	c.peerKey = c.server.PeerKey
 	return c, nil

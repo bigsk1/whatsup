@@ -16,6 +16,7 @@ import (
 	"whatsup/internal/pairflow"
 	"whatsup/internal/pairing"
 	"whatsup/internal/storage"
+	"whatsup/internal/transport"
 	"whatsup/internal/transport/address"
 )
 
@@ -241,7 +242,7 @@ func TestDesktopInvitationActionsCompleteAndReopenInert(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			s.pairing, s.invitations = flow, newInvitationControl(local, flow)
+			s.pairing, s.invitations = flow, newInvitationControl(local, flow, transport.RelayFallback)
 			for range 2 {
 				status, err := s.CancelInvitation()
 				if err == nil || status.State != "reconnect-required" || status.RequestID == "" {
@@ -258,7 +259,7 @@ func TestDesktopInvitationActionsCompleteAndReopenInert(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			s.pairing, s.invitations = flow, newInvitationControl(local, flow)
+			s.pairing, s.invitations = flow, newInvitationControl(local, flow, transport.RelayFallback)
 		}
 		if _, err := s.CancelInvitation(); err != nil {
 			t.Fatal("inert committed setup could not be discarded")

@@ -9,7 +9,7 @@ conversation is between exactly two devices; there are no group chats.
 
 ![The Appearance page in Settings](docs/images/appearance-settings.png)
 
-> Current version: **0.2.2**. The Windows installer is not code-signed and
+> Current version: **0.2.3**. The Windows installer is not code-signed and
 > updates are installed by hand. The [security information](SECURITY.md)
 > describes the design in detail, including its current limits.
 
@@ -53,7 +53,7 @@ repository's Releases page.
 
 ### Windows
 
-Run `WhatsUp-0.2.2-windows-x64-setup.exe`. It installs for your Windows account
+Run `WhatsUp-0.2.3-windows-x64-setup.exe`. It installs for your Windows account
 without changing your existing identity, contacts or history. Quit WhatsUp from
 its tray before upgrading. Windows 10 or later on x64 is required, along with
 Microsoft's [WebView2 Evergreen Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
@@ -69,7 +69,7 @@ Do not disable SmartScreen globally. A managed computer may block unsigned apps.
 On Ubuntu 24.04 x64, install the downloaded package in a terminal:
 
 ```bash
-sudo apt install ./whatsup_0.2.2_amd64.deb
+sudo apt install ./whatsup_0.2.3_amd64.deb
 ```
 
 The package installs the launcher, runtime dependencies and the scoped AppArmor
@@ -87,7 +87,7 @@ For installation on Arch Linux or Omarchy, follow the
 Each release includes `SHA256SUMS` and a dependency SBOM. On Windows:
 
 ```powershell
-Get-FileHash .\WhatsUp-0.2.2-windows-x64-setup.exe -Algorithm SHA256
+Get-FileHash .\WhatsUp-0.2.3-windows-x64-setup.exe -Algorithm SHA256
 ```
 
 Compare the entire hash with that file's line in `SHA256SUMS`. On Ubuntu, with
@@ -102,8 +102,8 @@ Releases are built by GitHub release CI. Verify a package's build attestation
 with GitHub CLI:
 
 ```text
-gh attestation verify WhatsUp-0.2.2-windows-x64-setup.exe --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
-gh attestation verify whatsup_0.2.2_amd64.deb --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
+gh attestation verify WhatsUp-0.2.3-windows-x64-setup.exe --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
+gh attestation verify whatsup_0.2.3_amd64.deb --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
 ```
 
 An attestation links a package to its source and workflow. It is not Windows
@@ -194,7 +194,8 @@ skips the app passphrase.
 
 1. Open WhatsUp on both devices and go online.
 2. Choose **Start a conversation**, then **Create invitation**. Enter an HTTPS
-   relay-map URL you trust, and separately allow encrypted relay fallback.
+   relay-map URL you trust, then approve it for discovery and encrypted fallback
+   when **Direct traffic only** is off.
 3. **Use Tailcat public relay** fills an empty field with
    `https://tailcat.dev/derpmap.json`. It doesn't grant consent or fetch the map
    by itself. The public service is best effort and rate limited, and WhatsUp
@@ -408,6 +409,10 @@ sharing choices too. If you lose the secrets a backup needs, its
 data may be unrecoverable. Exports and files you save outside WhatsUp are your
 responsibility.
 
+If restoring replaces this device’s OS credential, app preferences reset to
+their defaults. Check **Direct traffic only** in **Settings → App behavior**
+after restoring if you use it.
+
 If a managed backup stops you from going online or changing protection, Security
 & recovery names the file or folder involved. For eligible backup files, **Set
 aside and retry…** checks your current protection, then keeps the backup's exact
@@ -429,6 +434,14 @@ allowed that. The live indicator shows **Direct**, **Relayed** or **Unknown**, a
 an old reading turns into Unknown. Setting up and finding each other again still
 depends on the relay service you chose.
 
+To block conversation traffic over DERP and Tailscale peer relays, turn on
+**Direct traffic only** under **Settings → App behavior** on both devices.
+Changing this setting locks WhatsUp and closes existing connections. Confirm
+the change if you're online, then unlock to reconnect with the new setting.
+Connecting can take longer if only one device has **Direct traffic only** enabled.
+The relay still helps the devices find each other. Messages wait locally if a
+direct route is unavailable, and calls need a working direct route.
+
 Changing relay services needs approval on both devices and keeps identity pins in
 place. A contact can't silently switch providers while reconnecting.
 
@@ -438,10 +451,8 @@ HTTPS `/derpmap.json` URL it serves when you create an invitation. The
 [manual setup guide](https://github.com/bigsk1/whatsup/discussions/2) walks
 through setting up a relay without Docker.
 
-Transfers over 100 MB need extra approval for relay bandwidth when WhatsUp has no
-recent sign of a direct connection. It's a precaution to limit relay bandwidth,
-not a guarantee that data never passes through a relay. A strict direct-only mode is not
-available yet.
+With relay fallback enabled, transfers over 100 MB need extra approval for relay
+bandwidth when WhatsUp has no recent sign of a direct connection.
 
 ## Current limits
 

@@ -525,7 +525,8 @@ func (s *Service) draftViewLocked(l attachmentLease, handle string, o transfer.O
 		preview = s.assetURLLocked(l, o.ID, "thumbnail")
 	}
 	path := l.session.messages.Snapshot(l.id).Path
-	return AttachmentDraft{handle, o.Name, o.MediaType, o.Size, preview, o.Size > transfer.LargeFileBytes && path != "Direct"}
+	requiresRelayWarning := o.Size > transfer.LargeFileBytes && !l.session.messages.DirectTrafficOnly() && path != "Direct"
+	return AttachmentDraft{handle, o.Name, o.MediaType, o.Size, preview, requiresRelayWarning}
 }
 
 func (s *Service) GetAttachments(id string) (Attachments, error) {

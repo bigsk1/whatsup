@@ -604,6 +604,9 @@ test('recovery export and authenticated import use native dialogs and opaque han
       exact: false,
     }),
   ).toBeVisible();
+  await expect(dialog.getByRole('status')).toContainText(
+    'resets app preferences. Check Direct traffic only',
+  );
   await expect(
     dialog.getByRole('button', { name: 'Restore recovery copy', exact: true }),
   ).toBeDisabled();

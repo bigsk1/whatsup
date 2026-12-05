@@ -25,6 +25,28 @@ import (
 
 type lifecycleKeys struct{ value string }
 
+func TestWaitingForDirectStatusMatchesStrictConnectionAttempts(t *testing.T) {
+	m := &Manager{managerState: &managerState{}}
+	for _, test := range []struct {
+		policy transport.Policy
+		state  string
+		paused bool
+		wait   bool
+	}{
+		{transport.RelayFallback, "connecting", false, false},
+		{transport.DirectOnly, "connecting", false, true},
+		{transport.DirectOnly, "connecting", true, false},
+		{transport.DirectOnly, "offline", false, false},
+		{transport.DirectOnly, "connected", false, false},
+		{transport.DirectOnly, "authentication-failed", false, false},
+	} {
+		m.delivery, m.state, m.paused = test.policy, test.state, test.paused
+		if m.snapshotLocked(false).WaitingForDirect != test.wait || m.summaryLocked().WaitingForDirect != test.wait {
+			t.Fatalf("incorrect waiting status for policy %d and state %q (paused=%t)", test.policy, test.state, test.paused)
+		}
+	}
+}
+
 func (k *lifecycleKeys) Get() (string, error) {
 	if k.value == "" {
 		return "", keyring.ErrNotFound

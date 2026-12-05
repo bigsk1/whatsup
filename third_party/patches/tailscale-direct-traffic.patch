@@ -1,0 +1,252 @@
+--- a/wgengine/magicsock/magicsock.go
++++ b/wgengine/magicsock/magicsock.go
+@@ -156,6 +156,7 @@
+ 
+ // A Conn routes UDP packets and actively manages a list of its endpoints.
+ type Conn struct {
++	directTrafficOnly atomic.Bool
+ 	// This block mirrors the contents and field order of the Options
+ 	// struct. Initialized once at construction, then constant.
+ 
+@@ -1482,6 +1483,11 @@
+ 	return uint16(laddr.Port)
+ }
+ 
++// EnableDirectTrafficOnly must be called before bringing the engine up.
++func (c *Conn) EnableDirectTrafficOnly() {
++	c.directTrafficOnly.Store(true)
++}
++
+ var errNetworkDown = errors.New("magicsock: network down")
+ 
+ func (c *Conn) networkDown() bool {
+@@ -1512,6 +1518,9 @@
+ 	case *endpoint:
+ 		return ep.send(buffs, offset)
+ 	case *lazyEndpoint:
++		if c.directTrafficOnly.Load() && !ep.src.isDirect() {
++			return errNoUDPOrDERP
++		}
+ 		// A [*lazyEndpoint] may end up on this TX codepath when wireguard-go is
+ 		// deemed "under handshake load" and ends up transmitting a cookie reply
+ 		// using the received [conn.Endpoint] in [device.SendHandshakeCookie].
+@@ -1863,6 +1872,9 @@
+ 		// be potentially WireGuard.
+ 	}
+ 
++	if c.directTrafficOnly.Load() && isGeneveEncap {
++		return false, false
++	}
+ 	if !c.havePrivateKey.Load() {
+ 		// If we have no private key, we're logged out or
+ 		// stopped. Don't try to pass these wireguard packets
+--- a/wgengine/magicsock/endpoint.go
++++ b/wgengine/magicsock/endpoint.go
+@@ -1135,6 +1135,13 @@
+ 	de.lastSendAny = now
+ 	de.mu.Unlock()
+ 
++	if de.c.directTrafficOnly.Load() {
++		if !udpAddr.isDirect() {
++			return errNoUDPOrDERP
++		}
++		derpAddr = netip.AddrPort{}
++	}
++
+ 	if !udpAddr.ap.IsValid() && !derpAddr.IsValid() {
+ 		// Make a last ditch effort to see if we have a DERP route for them. If
+ 		// they contacted us over DERP and we don't know their UDP endpoints or
+--- a/wgengine/magicsock/derp.go
++++ b/wgengine/magicsock/derp.go
+@@ -762,6 +762,9 @@
+ 	if c.onDERPRecv != nil && c.onDERPRecv(regionID, dm.src, b[:n]) {
+ 		return 0, nil
+ 	}
++	if c.directTrafficOnly.Load() {
++		return 0, nil
++	}
+ 
+ 	var ok bool
+ 	c.mu.Lock()
+--- a/wgengine/magicsock/magicsock_test.go
++++ b/wgengine/magicsock/magicsock_test.go
+@@ -4931,1 +4931,179 @@
+ }
++
++func TestWhatsUpDirectOnlyDERPReceive(t *testing.T) {
++	c := &Conn{peerMap: newPeerMap(), metrics: new(metrics)}
++	peer := &endpoint{c: c, publicKey: key.NewNode().Public(), nodeID: 1}
++	c.peerMap.upsertEndpoint(peer, key.DiscoPublic{}, false)
++
++	rendezvous := []byte("test rendezvous")
++	rendezvousHandled := false
++	c.onDERPRecv = func(_ tailcfg.DERPRegionID, source key.NodePublic, data []byte) bool {
++		if source == peer.publicKey && bytes.Equal(data, rendezvous) {
++			rendezvousHandled = true
++			return true
++		}
++		return false
++	}
++	receive := func(data []byte) (int, *endpoint) {
++		return c.processDERPReadResult(derpReadResult{
++			regionID: 1,
++			n:        len(data),
++			src:      peer.publicKey,
++			copyBuf:  func(destination []byte) int { return copy(destination, data) },
++		}, make([]byte, len(data)))
++	}
++
++	wireGuard := make([]byte, device.MessageInitiationSize)
++	binary.LittleEndian.PutUint32(wireGuard, device.MessageInitiationType)
++	if n, got := receive(wireGuard); n != len(wireGuard) || got != peer {
++		t.Fatal("automatic mode did not hand the DERP packet to WireGuard")
++	}
++
++	c.EnableDirectTrafficOnly()
++	if n, got := receive(rendezvous); !rendezvousHandled || n != 0 || got != nil {
++		t.Fatal("direct-only mode did not handle rendezvous before filtering")
++	}
++	if n, got := receive(wireGuard); n != 0 || got != nil {
++		t.Fatal("direct-only mode handed a DERP packet to WireGuard")
++	}
++}
++
++func TestWhatsUpDirectOnlyPeerRelayReceive(t *testing.T) {
++	c := &Conn{peerMap: newPeerMap()}
++	c.havePrivateKey.Store(true)
++	source := netip.MustParseAddrPort("192.0.2.1:1234")
++	wireGuard := make([]byte, device.MessageInitiationSize)
++	binary.LittleEndian.PutUint32(wireGuard, device.MessageInitiationType)
++	relayed := make([]byte, packet.GeneveFixedHeaderLength+len(wireGuard))
++	header := packet.GeneveHeader{Protocol: packet.GeneveProtocolWireGuard}
++	header.VNI.Set(1)
++	if err := header.Encode(relayed); err != nil {
++		t.Fatal(err)
++	}
++	copy(relayed[packet.GeneveFixedHeaderLength:], wireGuard)
++
++	receive := func(data []byte) (bool, bool, wgconn.ReceivedPacket) {
++		p := wgconn.ReceivedPacket{Size: len(data)}
++		geneve, ok := c.receiveIP(data, source, &epAddrEndpointCache{}, &p)
++		return geneve, ok, p
++	}
++	if geneve, ok, p := receive(relayed); !geneve || !ok || p.Endpoint == nil || p.Size != len(wireGuard) {
++		t.Fatal("automatic mode did not hand the peer-relayed packet to WireGuard")
++	}
++
++	c.EnableDirectTrafficOnly()
++	if _, ok, p := receive(relayed); ok || p.Endpoint != nil {
++		t.Fatal("direct-only mode handed a peer-relayed packet to WireGuard")
++	}
++	if geneve, ok, p := receive(wireGuard); geneve || !ok || p.Endpoint == nil || p.Size != len(wireGuard) {
++		t.Fatal("direct-only mode dropped a direct UDP packet")
++	}
++}
++
++// whatsupRecordingUDP records sends without opening a socket.
++type whatsupRecordingUDP struct {
++	nettype.PacketConn
++	packets [][]byte
++}
++
++func (c *whatsupRecordingUDP) WriteToUDPAddrPort(b []byte, _ netip.AddrPort) (int, error) {
++	c.packets = append(c.packets, bytes.Clone(b))
++	return len(b), nil
++}
++
++func TestWhatsUpDirectOnlyCookieReply(t *testing.T) {
++	c := &Conn{metrics: new(metrics)}
++	sink := &whatsupRecordingUDP{}
++	var packetConn nettype.PacketConn = sink
++	c.pconn4.pconnAtomic.Store(&packetConn)
++
++	direct := epAddr{ap: netip.MustParseAddrPort("192.0.2.1:1234")}
++	relayed := direct
++	relayed.vni.Set(1)
++	cookie := make([]byte, packet.GeneveFixedHeaderLength+device.MessageCookieReplySize)
++	binary.LittleEndian.PutUint32(cookie[packet.GeneveFixedHeaderLength:], device.MessageCookieReplyType)
++	send := func(source epAddr) error {
++		return c.Send([][]byte{cookie}, &lazyEndpoint{c: c, src: source}, packet.GeneveFixedHeaderLength)
++	}
++	if err := send(relayed); err != nil || len(sink.packets) != 1 {
++		t.Fatalf("automatic mode did not send a peer-relayed cookie reply, error %v", err)
++	}
++
++	c.EnableDirectTrafficOnly()
++	sink.packets = nil
++	if err := send(relayed); !errors.Is(err, errNoUDPOrDERP) || len(sink.packets) != 0 {
++		t.Fatalf("direct-only mode attempted a peer-relayed cookie reply, error %v", err)
++	}
++	if err := send(direct); err != nil || len(sink.packets) != 1 || len(sink.packets[0]) != device.MessageCookieReplySize {
++		t.Fatalf("direct-only mode did not send a direct cookie reply, error %v", err)
++	}
++}
++
++func TestWhatsUpDirectOnlyEndpointSend(t *testing.T) {
++	direct := epAddr{ap: netip.MustParseAddrPort("192.0.2.1:1234")}
++	peerRelay := direct
++	peerRelay.vni.Set(1)
++	for _, scenario := range []struct {
++		name         string
++		best         epAddr
++		stale        bool
++		learnedDERP  bool
++		automaticUDP int
++		autoDERP     int
++		strictUDP    int
++	}{
++		{"DERP-only", epAddr{}, true, false, 0, 1, 0},
++		{"learned-DERP-only", epAddr{}, true, true, 0, 1, 0},
++		{"peer-relay", peerRelay, false, false, 1, 0, 0},
++		{"stale-direct-with-DERP", direct, true, false, 1, 1, 1},
++	} {
++		t.Run(scenario.name, func(t *testing.T) {
++			for _, strict := range []bool{false, true} {
++				const region tailcfg.DERPRegionID = 1
++				writes := make(chan derpWriteRequest, 1)
++				lastWrite := time.Now()
++				sink := &whatsupRecordingUDP{}
++				var packetConn nettype.PacketConn = sink
++				c := &Conn{
++					metrics:      new(metrics),
++					privateKey:   key.NewNode(),
++					derpMap:      &tailcfg.DERPMap{Regions: map[tailcfg.DERPRegionID]*tailcfg.DERPRegion{region: {}}},
++					activeDerp:   map[tailcfg.DERPRegionID]activeDerp{region: {writeCh: writes, lastWrite: &lastWrite}},
++					peerLastDerp: map[key.NodePublic]tailcfg.DERPRegionID{},
++					logf:         t.Logf,
++				}
++				c.pconn4.pconnAtomic.Store(&packetConn)
++				e := &endpoint{
++					c:                 c,
++					publicKey:         key.NewNode().Public(),
++					heartbeatDisabled: true,
++				}
++				if scenario.learnedDERP {
++					c.addDerpPeerRoute(e.publicKey, region, nil)
++				} else {
++					e.derpAddr = netip.AddrPortFrom(tailcfg.DerpMagicIPAddr, uint16(region))
++				}
++				e.bestAddr.epAddr = scenario.best
++				if !scenario.stale {
++					e.trustBestAddrUntil = mono.Now().Add(time.Minute)
++				}
++
++				wantUDP, wantDERP := scenario.automaticUDP, scenario.autoDERP
++				var wantErr error
++				if strict {
++					c.EnableDirectTrafficOnly()
++					wantUDP, wantDERP = scenario.strictUDP, 0
++					if wantUDP == 0 {
++						wantErr = errNoUDPOrDERP
++					}
++				}
++				wireGuard := make([]byte, packet.GeneveFixedHeaderLength+device.MessageInitiationSize)
++				binary.LittleEndian.PutUint32(wireGuard[packet.GeneveFixedHeaderLength:], device.MessageInitiationType)
++				if err := c.Send([][]byte{wireGuard}, e, packet.GeneveFixedHeaderLength); !errors.Is(err, wantErr) || len(sink.packets) != wantUDP || len(writes) != wantDERP {
++					t.Fatalf("strict=%v: send got UDP=%d DERP=%d error=%v, want UDP=%d DERP=%d error=%v",
++						strict, len(sink.packets), len(writes), err, wantUDP, wantDERP, wantErr)
++				}
++			}
++		})
++	}
++}

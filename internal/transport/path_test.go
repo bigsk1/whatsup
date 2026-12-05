@@ -34,12 +34,19 @@ func TestPathUsesOnlyExactActivePeerAndNeverConfusesConfiguredRelay(t *testing.T
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			status := &ipnstate.Status{Peer: map[key.NodePublic]*ipnstate.PeerStatus{approved: test.peer, other: {PublicKey: other, Active: true, CurAddr: "other"}}}
-			if peerPath(status, approved) != test.want {
+			if peerPath(status, approved, false) != test.want {
 				t.Fatal("path classification crossed peer or transport boundary")
+			}
+			strictWant := test.want
+			if strictWant == PathRelayed {
+				strictWant = PathUnknown
+			}
+			if peerPath(status, approved, true) != strictWant {
+				t.Fatal("strict status exposed a relay as an available payload path")
 			}
 		})
 	}
-	if peerPath(nil, approved) != PathUnknown || peerPath(&ipnstate.Status{}, approved) != PathUnknown || peerPath(&ipnstate.Status{}, key.NodePublic{}) != PathUnknown {
+	if peerPath(nil, approved, false) != PathUnknown || peerPath(&ipnstate.Status{}, approved, false) != PathUnknown || peerPath(&ipnstate.Status{}, key.NodePublic{}, false) != PathUnknown {
 		t.Fatal("missing status disclosed a path")
 	}
 	if (*ongoingServerConn)(nil).Path() != PathUnknown || (*ongoingClientConn)(nil).Path() != PathUnknown {
@@ -48,9 +55,17 @@ func TestPathUsesOnlyExactActivePeerAndNeverConfusesConfiguredRelay(t *testing.T
 }
 
 func TestRealOngoingPathReportsBothRolesAndResetsOnClose(t *testing.T) {
-	for _, forcedRelay := range []bool{false, true} {
-		t.Run(map[bool]string{false: "normal", true: "forced relay"}[forcedRelay], func(t *testing.T) {
-			if forcedRelay {
+	for _, test := range []struct {
+		name        string
+		policy      Policy
+		forcedRelay bool
+	}{
+		{"normal", RelayFallback, false},
+		{"direct only", DirectOnly, false},
+		{"forced relay", RelayFallback, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if test.forcedRelay {
 				ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 				defer cancel()
 				command := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestPathForcedRelayWorker$", "-test.timeout=22s")
@@ -64,14 +79,14 @@ func TestRealOngoingPathReportsBothRolesAndResetsOnClose(t *testing.T) {
 			}
 			profile := loopbackRelayProfile(t)
 			owner, joiner := ongoingRecords(t, profile)
-			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			ctx, cancel := context.WithTimeout(context.Background(), 24*time.Second)
 			defer cancel()
-			listener, err := NewOngoingListener(ctx, OngoingOptions{Record: owner, Profile: profile, Policy: RelayFallback, AllowRelayFallback: true})
+			listener, err := NewOngoingListener(ctx, OngoingOptions{Record: owner, Profile: profile, Policy: test.policy, AllowRelayFallback: true})
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer listener.Close()
-			server, client := ongoingConnectionPair(t, ctx, listener, joiner, profile)
+			server, client := ongoingConnectionPair(t, ctx, listener, joiner, profile, test.policy)
 			requireOngoingBytes(t, client, server)
 			requireOngoingBytes(t, server, client)
 			left, right := server.(*ongoingServerConn), client.(*ongoingClientConn)
@@ -79,16 +94,14 @@ func TestRealOngoingPathReportsBothRolesAndResetsOnClose(t *testing.T) {
 			defer tick.Stop()
 			for {
 				a, b := left.Path(), right.Path()
-				if a != PathUnknown && b != PathUnknown {
-					if forcedRelay && (a != PathRelayed || b != PathRelayed) {
-						t.Fatal("forced relay reported direct")
-					}
+				if test.policy == DirectOnly && a == PathDirect && b == PathDirect ||
+					test.policy == RelayFallback && a != PathUnknown && b != PathUnknown {
 					t.Logf("read-only path server=%s client=%s", a, b)
 					break
 				}
 				select {
 				case <-ctx.Done():
-					t.Fatal("active real transport path remained unknown")
+					t.Fatalf("active transport paths did not settle for policy %s (server=%s client=%s)", test.name, a, b)
 				case <-tick.C:
 				}
 			}
@@ -117,7 +130,7 @@ func TestPathForcedRelayWorker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server, client := ongoingConnectionPair(t, ctx, listener, joiner, profile)
+	server, client := ongoingConnectionPair(t, ctx, listener, joiner, profile, RelayFallback)
 	requireOngoingBytes(t, client, server)
 	requireOngoingBytes(t, server, client)
 	if server.(*ongoingServerConn).Path() != PathRelayed || client.(*ongoingClientConn).Path() != PathRelayed {

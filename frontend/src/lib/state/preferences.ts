@@ -10,6 +10,7 @@ export interface AppPreferences {
   voiceCalls: boolean;
   callRingMuted: boolean;
   videoCalls: boolean;
+  directTrafficOnly: boolean;
 }
 
 export const defaultAppPreferences: AppPreferences = Object.freeze({
@@ -21,6 +22,7 @@ export const defaultAppPreferences: AppPreferences = Object.freeze({
   voiceCalls: false,
   callRingMuted: false,
   videoCalls: false,
+  directTrafficOnly: false,
 });
 
 export function validateAppPreferences(value: unknown): AppPreferences {
@@ -56,6 +58,7 @@ export function createAppPreferences(
   let current = {
     value: { ...defaultAppPreferences },
     loaded: false,
+    loadFailed: false,
     busy: false,
     notice: '',
   };
@@ -71,11 +74,13 @@ export function createAppPreferences(
     publish({ busy: true, notice: '' });
     try {
       const value = validateAppPreferences(await bridge.get());
-      if (epoch === generation) publish({ value, loaded: true });
+      if (epoch === generation)
+        publish({ value, loaded: true, loadFailed: false });
     } catch {
       if (epoch === generation)
         publish({
           loaded: false,
+          loadFailed: true,
           notice: 'App preferences could not be loaded. Try again.',
         });
     } finally {
@@ -112,6 +117,7 @@ export function createAppPreferences(
       current = {
         value: { ...defaultAppPreferences },
         loaded: false,
+        loadFailed: false,
         busy: false,
         notice: '',
       };

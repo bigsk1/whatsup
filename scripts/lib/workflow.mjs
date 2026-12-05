@@ -3,9 +3,10 @@ import { lstat, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isApprovedReplacement } from './tailcat-patch.mjs';
 import { isApprovedWailsReplacement } from './wails-patch.mjs';
+import { isApprovedTailscaleReplacement } from './tailscale-patch.mjs';
 
 const requiredScanNames = Object.freeze(['root npm audit', 'frontend npm audit', 'govulncheck', 'Wails CLI binary', 'govulncheck binary',
-  'github.com/tailscale/tailcat upstream version advisories', 'github.com/wailsapp/wails/v3 upstream version advisories']);
+  'github.com/tailscale/tailcat upstream version advisories', 'github.com/wailsapp/wails/v3 upstream version advisories', 'tailscale.com upstream version advisories']);
 export function validSecurityScans(scans) {
   return Array.isArray(scans) && scans.length === requiredScanNames.length && new Set(scans.map((scan) => scan?.name)).size === requiredScanNames.length
     && scans.every((scan) => requiredScanNames.includes(scan?.name) && typeof scan?.passed === 'boolean');
@@ -150,7 +151,8 @@ export function validateReviewedGoPins(pins) {
 
 function approvedGoReplacement(module, version, target, approvals) {
   return (Array.isArray(approvals) ? approvals : [approvals]).some((approval) =>
-    isApprovedReplacement(module, version, target, approval) || isApprovedWailsReplacement(module, version, target, approval));
+    isApprovedReplacement(module, version, target, approval) || isApprovedWailsReplacement(module, version, target, approval)
+    || isApprovedTailscaleReplacement(module, version, target, approval));
 }
 
 function selectedGoGraph(output, approvedReplacement) {

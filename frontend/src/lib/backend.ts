@@ -4,6 +4,7 @@ export interface Status {
   storageState: string;
   networkState: string;
   directOnlyAvailable: boolean;
+  directTrafficOnly: boolean;
   pairingAvailable: boolean;
   messagingAvailable: boolean;
   attachmentsAvailable: boolean;
@@ -11,11 +12,12 @@ export interface Status {
 }
 
 export const unavailableStatus: Status = Object.freeze({
-  version: '0.2.2',
+  version: '0.2.3',
   identityFingerprint: '',
   storageState: 'unavailable',
   networkState: 'unavailable',
   directOnlyAvailable: false,
+  directTrafficOnly: false,
   pairingAvailable: false,
   messagingAvailable: false,
   attachmentsAvailable: false,
@@ -38,6 +40,7 @@ export function validateStatus(value: unknown): Status {
   ] as const;
   const booleans = [
     'directOnlyAvailable',
+    'directTrafficOnly',
     'pairingAvailable',
     'messagingAvailable',
     'attachmentsAvailable',

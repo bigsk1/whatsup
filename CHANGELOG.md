@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.3 (unsigned)
+
+- New **Direct traffic only** setting under **Settings → App behavior**.
+  Enable it on both devices to block message, file and call traffic over DERP
+  and Tailscale peer relays.
+  The approved relay still helps the devices find each other. When a direct
+  route is unavailable, messages wait locally and calls need a direct route.
+- Updated Svelte, Vitest and the Go setup action used by the advisory workflow.
+- A call status refresh waits for the native capture update before reporting
+  that the other person hung up.
+
 ## 0.2.2 (unsigned)
 
 - Pairing and saved-contact connections now require TLS 1.3 with P-384 and

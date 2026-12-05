@@ -16,7 +16,8 @@ type RuntimeOptions struct {
 	OnContactForgotten func(string)
 	// OnCallCapture opens or closes the native microphone gate. It is called
 	// synchronously, with true only while a call has been answered, before the
-	// interface can learn of that state.
+	// interface can learn of that state. It may read the capture permissions
+	// and must not trigger another call view refresh.
 	OnCallCapture func(bool)
 	// OnIncomingCall asks the native host to bring the window forward once
 	// for each new ringing call. It must return promptly.
