@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"context"
 	"encoding/binary"
+	"errors"
+	"io"
 	"net"
 	"net/http"
 	"sync/atomic"
@@ -150,9 +152,10 @@ func TestRealDirectTrafficOnlyGuardsRawWireGuardSend(t *testing.T) {
 }
 
 type derpFrameCounts struct {
-	meowed    atomic.Uint64
-	wireguard atomic.Uint64
-	invalid   atomic.Bool
+	meowed         atomic.Uint64
+	wireguard      atomic.Uint64
+	invalid        atomic.Bool
+	dropSendPacket func(target, packet []byte) bool
 }
 
 func (c *derpFrameCounts) wrap(handler http.Handler) http.Handler {
@@ -185,21 +188,27 @@ type derpObservedConn struct {
 }
 
 func (c *derpObservedConn) Read(dst []byte) (int, error) {
-	n, err := c.source.Read(dst)
-	c.pending = append(c.pending, dst[:n]...)
-	for len(c.pending) >= derp.FrameHeaderLen {
-		payloadLen := binary.BigEndian.Uint32(c.pending[1:derp.FrameHeaderLen])
+	if len(dst) == 0 {
+		return 0, nil
+	}
+	for len(c.pending) == 0 {
+		var header [derp.FrameHeaderLen]byte
+		if _, err := io.ReadFull(c.source, header[:]); err != nil {
+			return 0, err
+		}
+		payloadLen := binary.BigEndian.Uint32(header[1:])
 		if payloadLen > derp.MaxPacketSize+2*key.NodePublicRawLen {
 			c.counts.invalid.Store(true)
-			c.pending = nil
-			break
+			return 0, errors.New("unexpected frame size in disposable relay")
 		}
-		frameLen := derp.FrameHeaderLen + int(payloadLen)
-		if len(c.pending) < frameLen {
-			break
+		frame := make([]byte, derp.FrameHeaderLen+int(payloadLen))
+		copy(frame, header[:])
+		payload := frame[derp.FrameHeaderLen:]
+		if _, err := io.ReadFull(c.source, payload); err != nil {
+			return 0, err
 		}
-		if derp.FrameType(c.pending[0]) == derp.FrameSendPacket && payloadLen >= key.NodePublicRawLen+4 {
-			packet := c.pending[derp.FrameHeaderLen+key.NodePublicRawLen : frameLen]
+		if derp.FrameType(header[0]) == derp.FrameSendPacket && len(payload) >= key.NodePublicRawLen+4 {
+			target, packet := payload[:key.NodePublicRawLen], payload[key.NodePublicRawLen:]
 			if tailcat.IsMeowedPacket(packet) {
 				c.counts.meowed.Add(1)
 			}
@@ -208,8 +217,13 @@ func (c *derpObservedConn) Read(dst []byte) (int, error) {
 			if messageType := binary.LittleEndian.Uint32(packet); messageType >= 1 && messageType <= 4 {
 				c.counts.wireguard.Add(1)
 			}
+			if drop := c.counts.dropSendPacket; drop != nil && drop(target, packet) {
+				continue
+			}
 		}
-		c.pending = c.pending[frameLen:]
+		c.pending = frame
 	}
-	return n, err
+	n := copy(dst, c.pending)
+	c.pending = c.pending[n:]
+	return n, nil
 }

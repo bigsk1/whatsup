@@ -29,10 +29,16 @@ async function fixture(t, { link = false } = {}) {
   return directory;
 }
 
-test('reviewed Tailcat replacement requires actual verified file inventory, not a forged approval', () => {
+test('reviewed Tailcat replacement requires actual verified file inventory, not a forged approval', async () => {
   const approval = verifyTailcatPatch(root, pins);
   assert.equal(isVerifiedTailcatPatch(approval), true);
-  assert.equal(approval.patchVersion, 3);
+  assert.equal(approval.patchVersion, 4);
+  const [tailcatSource, transportSource] = await Promise.all([
+    readFile(path.join(root, 'third_party/tailcat/tailcat.go'), 'utf8'),
+    readFile(path.join(root, 'internal/transport/invitation.go'), 'utf8'),
+  ]);
+  assert.match(tailcatSource, new RegExp(`^const WhatsUpPrivacyPatchVersion = ${approval.patchVersion}$`, 'm'));
+  assert.match(transportSource, new RegExp(`\\binvitationPrivacyPatch != ${approval.patchVersion}\\b`));
   assert.equal(isVerifiedTailcatPatch({ ...approval }), false);
   assert.equal(isVerifiedTailcatPatch(null), false);
   assertReviewedGoGraph(graph, pins, approval);

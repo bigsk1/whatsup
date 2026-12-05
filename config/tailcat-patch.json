@@ -4,13 +4,14 @@
   "version": "v0.7.1-0.20261105151022-e00cdde6ff78",
   "upstreamRepository": "https://github.com/tailscale/tailcat",
   "upstreamRevision": "e00cdde6ff787f801361ff85ed085775c775d4c5",
-  "patchVersion": 3,
+  "patchVersion": 4,
   "replacement": "./third_party/tailcat",
   "purpose": [
     "derp_application_stats_opt_out",
     "disable_bearer_debug_logging",
     "readonly_client_status",
-    "direct_traffic_only"
+    "direct_traffic_only",
+    "refresh_known_peer_endpoints"
   ],
   "omittedUpstream": [
     "readme.go and README.md embedded only for the upstream CLI",
@@ -132,15 +133,15 @@
     },
     {
       "path": "tailcat.go",
-      "size": 90030,
+      "size": 90130,
       "upstreamSHA256": "49ccac135a2bf777cc5e1433e8ee9ba8fabc9fc637695eeb9b2d384bb217dbeb",
-      "sha256": "29e82de92c9ecf2b1691fe40eec190a74c2a5774b2d7c48d18035ddbd47e4503"
+      "sha256": "b7df1d1e69c46273a431c44d779b39f4615dcae3cbbd4afd9fe9f1b3d61feab0"
     },
     {
       "path": "whatsup_privacy_test.go",
       "size": 1791,
       "upstreamSHA256": null,
-      "sha256": "9bec3643036ed2b953d5b3c46a750d62cf70eec759e98aa18325a41842d8c87a"
+      "sha256": "d140fb7075e144832c201df002fc1c3a6c52ffad0ebaf4f365519a82d31bd079"
     },
     {
       "path": "wire.go",

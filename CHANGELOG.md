@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4 (unsigned)
+
+- Fixed a **Direct traffic only** reconnect stall when one device went offline
+  and came back while its contact stayed online.
+
 ## 0.2.3 (unsigned)
 
 - New **Direct traffic only** setting under **Settings → App behavior**.

@@ -1,6 +1,6 @@
 # Versions and compatibility
 
-WhatsUp's current version is **0.2.3**. A version
+WhatsUp's current version is **0.2.4**. A version
 identifies an application revision; it does not certify security, completeness
 or release approval.
 
@@ -36,6 +36,8 @@ and can still connect to 0.2.2.
 
 Use 0.2.3 or newer and turn on **Direct traffic only** on both devices to
 block message, file and call traffic over DERP and Tailscale peer relays.
+Version 0.2.4 fixes a reconnect stall when one device comes back online while
+the other stays online.
 
 An application version is separate from the format of local encrypted data and
 the network protocol. A newer version may upgrade local data. An older executable

@@ -12,7 +12,7 @@ export interface Status {
 }
 
 export const unavailableStatus: Status = Object.freeze({
-  version: '0.2.3',
+  version: '0.2.4',
   identityFingerprint: '',
   storageState: 'unavailable',
   networkState: 'unavailable',

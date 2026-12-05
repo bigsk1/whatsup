@@ -101,7 +101,7 @@ var Verbose = false
 
 // WhatsUpPrivacyPatchVersion identifies the narrowly reviewed local privacy
 // hook. The base revision and every module file are checked by the workflow.
-const WhatsUpPrivacyPatchVersion = 3
+const WhatsUpPrivacyPatchVersion = 4
 
 // DefaultDERPMapURL is the URL of the JSON-encoded [tailcfg.DERPMap]
 // that [ConnInfo.Expand] fetches when no alternate DERP map source is
@@ -701,6 +701,9 @@ func (s *Server) startLocked(ctx context.Context) error {
 				// start dialing. Disallowed clients get no reply.
 				if lb.onMeow(src, discoPub) {
 					mc.SendDERPPacketTo(src, regionID, EncodeMeowed())
+					// A known peer can have reopened its sockets and lost all
+					// direct address candidates without changing its node key.
+					lb.advertiseEndpoints(src)
 				}
 			}()
 			return true
@@ -1583,18 +1586,18 @@ func (b *locoBackend) onEngineStatus(st *wgengine.Status, err error) {
 	}
 	b.mu.Unlock()
 	if changed && len(eps) > 0 {
-		go b.advertiseEndpoints()
+		go b.advertiseEndpoints(key.NodePublic{})
 	}
 }
 
-// advertiseEndpoints sends our current UDP endpoints to every known
-// peer in a disco CallMeMaybe message over DERP, the same message the
-// control plane flow uses in regular Tailscale. The peer's magicsock
+// advertiseEndpoints sends our current UDP endpoints to a known peer, or to
+// all known peers if dst is zero. It uses the same disco CallMeMaybe message
+// as regular Tailscale's control plane. The peer's magicsock
 // reacts by disco-pinging those endpoints, which both teaches it a
 // direct path to us and teaches us its address from the pings we
-// receive back. It's called whenever our endpoints change and when a
-// peer first completes the meow handshake, and is idempotent.
-func (b *locoBackend) advertiseEndpoints() {
+// receive back. It runs when our addresses change and when we acknowledge a
+// new or returning peer.
+func (b *locoBackend) advertiseEndpoints(dst key.NodePublic) {
 	if runtime.GOOS == "js" {
 		// In browsers this does nothing: js/wasm has no UDP, so
 		// peers disco-pinging whatever endpoints magicsock reports
@@ -1618,6 +1621,9 @@ func (b *locoBackend) advertiseEndpoints() {
 	mc := b.sys.MagicSock.Get()
 	regionID := b.derpRegionID()
 	for _, p := range peers {
+		if !dst.IsZero() && p.Key() != dst {
+			continue
+		}
 		// Frame and seal the message the same way magicsock's
 		// sendDiscoMessage does, so the peer's stock magicsock
 		// processes it natively.
@@ -1802,9 +1808,6 @@ func (b *locoBackend) onMeow(src key.NodePublic, discoPub key.DiscoPublic) bool 
 	// new peer lazily via the config source installed with
 	// SetPeerConfigFunc when the client's handshake arrives.
 
-	// Tell the new client our UDP endpoints so both sides can attempt
-	// a direct path. Async because advertiseEndpoints takes b.mu.
-	go b.advertiseEndpoints()
 	return true
 }
 
@@ -2072,7 +2075,7 @@ func (c *Client) initLocked() error {
 		close(meowWait)
 		// The server just learned who we are; tell it our UDP
 		// endpoints so both sides can attempt a direct path.
-		lb.advertiseEndpoints()
+		lb.advertiseEndpoints(key.NodePublic{})
 	})
 	lb.onDERPRecv = func(regionID tailcfg.DERPRegionID, src key.NodePublic, pkt []byte) bool {
 		if !IsMeowPacket(pkt) {
@@ -2394,7 +2397,7 @@ func (c *Client) waitForDirectUDP(ctx context.Context) error {
 		case <-retry.C:
 			// Refresh the existing CallMeMaybe advertisement if an early
 			// packet was lost or the peer has not punched through its NAT.
-			c.lb.advertiseEndpoints()
+			c.lb.advertiseEndpoints(key.NodePublic{})
 		case <-ctx.Done():
 			return ctx.Err()
 		}

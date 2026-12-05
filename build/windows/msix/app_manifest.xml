@@ -10,7 +10,7 @@
   <Identity
     Name="local.whatsup.desktop"
     Publisher="CN="
-    Version="0.2.3.0"
+    Version="0.2.4.0"
     ProcessorArchitecture="x64" />
 
   <Properties>

@@ -26,7 +26,7 @@ func TestWhatsUpDERPApplicationStatisticsOptOut(t *testing.T) {
 			}
 		}
 	}
-	if WhatsUpPrivacyPatchVersion != 3 {
+	if WhatsUpPrivacyPatchVersion != 4 {
 		t.Fatal("privacy patch version changed without reviewing the guard")
 	}
 }

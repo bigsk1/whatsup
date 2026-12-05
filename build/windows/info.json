@@ -1,12 +1,12 @@
 {
   "fixed": {
-    "file_version": "0.2.3",
-    "product_version": "0.2.3"
+    "file_version": "0.2.4",
+    "product_version": "0.2.4"
   },
   "info": {
     "0409": {
-      "FileVersion": "0.2.3",
-      "ProductVersion": "0.2.3",
+      "FileVersion": "0.2.4",
+      "ProductVersion": "0.2.4",
       "CompanyName": "bigsk1",
       "FileDescription": "Private one-to-one desktop messenger",
       "LegalCopyright": "Copyright (c) 2026 bigsk1",

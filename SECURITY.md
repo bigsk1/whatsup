@@ -1,6 +1,6 @@
 # Security information
 
-WhatsUp 0.2.3 is distributed unsigned. It has not undergone an independent
+WhatsUp 0.2.4 is distributed unsigned. It has not undergone an independent
 security audit or certification; weigh that before relying on it for sensitive
 communication.
 

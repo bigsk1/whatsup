@@ -70,8 +70,9 @@ required for future binary distributions. Its names and contributors' names do
 not endorse WhatsUp.
 
 WhatsUp's local changes add an explicit opt-out for optional DERP application
-statistics, disable bearer-address debug logging and configure direct traffic
-enforcement for an individual transport. Unneeded upstream CLI,
+statistics, disable bearer-address debug logging, configure direct traffic
+enforcement for an individual transport and refresh UDP endpoints for returning
+peers. Unneeded upstream CLI,
 web demo, release assets and upstream tests are omitted; retained library helpers
 are not exposed as WhatsUp services. The reviewed source basis, changed files,
 local test and license hashes are recorded in
