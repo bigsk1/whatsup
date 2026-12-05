@@ -1066,14 +1066,19 @@ for (const entry of ['header', 'settings'] as const) {
       await surface
         .getByRole('button', { name: 'Back to chats', exact: true })
         .click();
-    await expect(page.locator('.conversation-header')).toContainText(
-      'Waiting for their device',
-    );
-    await expect
-      .poll(
-        () => calls.filter((call) => call.operation === 'GetContacts').length,
-      )
-      .toBeGreaterThan(1);
+    const header = page.locator('.conversation-header');
+    await expect(header).toContainText('Waiting for their device');
+
+    // Send a new backend hint after the contact has loaded. The unlock hint
+    // can arrive before the contacts subscription is installed.
+    const connecting = state.conversation as ConversationSnapshot;
+    state.conversation = {
+      ...connecting,
+      state: 'connected',
+      path: 'Direct',
+      revision: connecting.revision + 1,
+    };
+    await expect(header).toContainText('Connected');
     expect(
       calls.filter((call) => call.operation === 'UnlockStorage'),
     ).toHaveLength(1);
