@@ -53,13 +53,17 @@
       bind:this={cancel}
       class="secondary-button"
       disabled={busy}
-      onclick={oncancel}>Cancel</button
+      onclick={oncancel}
     >
+      Cancel
+    </button>
     <button
       class="primary-button"
       disabled={busy || !target}
-      onclick={onconfirm}>{busy ? 'Deleting…' : 'Delete from WhatsUp'}</button
+      onclick={onconfirm}
     >
+      {busy ? 'Deleting…' : 'Delete from WhatsUp'}
+    </button>
   </div>
 </dialog>
 

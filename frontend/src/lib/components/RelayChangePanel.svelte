@@ -117,10 +117,12 @@
         !snapshot?.canPropose ||
         busy ||
         draftURL !== ''}
-      onclick={onpreset}>Use Tailcat public relay</button
+      onclick={onpreset}
     >
-    <label class="relay-consent"
-      ><input
+      Use Tailcat public relay
+    </button>
+    <label class="relay-consent">
+      <input
         type="checkbox"
         checked={consent}
         disabled={!allowed ||
@@ -129,8 +131,8 @@
           busy ||
           !validRelayURL(draftURL)}
         onchange={(event) => onconsent(event.currentTarget.checked)}
-      /> Allow this service to establish and, when necessary, relay encrypted connections</label
-    >
+      /> Allow this service to establish and, when necessary, relay encrypted connections
+    </label>
     <button
       type="submit"
       class="secondary-button compact"
@@ -140,23 +142,27 @@
         busy ||
         !consent ||
         !validRelayURL(draftURL)}
-      >{manual ? 'Create signed proposal' : 'Propose service change'}</button
     >
+      {manual ? 'Create signed proposal' : 'Propose service change'}
+    </button>
   </form>
   {#if snapshot?.localApproved && ['proposed', 'awaiting-approval', 'preparing'].includes(snapshot.state)}<button
       type="button"
       class="text-button"
       disabled={!allowed || !loaded || busy}
       onclick={() => oncancel(snapshot!.requestID)}
-      >Cancel service change</button
-    >{/if}
+    >
+      Cancel service change
+    </button>{/if}
   <details open={manual}>
     <summary
       onclick={(event) => {
         event.preventDefault();
         onmanual(!manual);
-      }}>Advanced: exchange signed text</summary
+      }}
     >
+      Advanced: exchange signed text
+    </summary>
     <p>
       Use this when the current service is unavailable. Both devices must
       support signed service changes. Create or approve the proposal above, then
@@ -173,11 +179,13 @@
           !['declined', 'complete'].includes(snapshot.state)) ||
         (!snapshot.localApproved &&
           !['declined', 'complete'].includes(snapshot.state))}
-      onclick={onexport}>Prepare signed text</button
+      onclick={onexport}
     >
-    {#if exportText}<label for="relay-export-text"
-        >Signed service-change text</label
-      ><textarea
+      Prepare signed text
+    </button>
+    {#if exportText}<label for="relay-export-text">
+        Signed service-change text
+      </label><textarea
         id="relay-export-text"
         readonly
         value={exportText}
@@ -187,10 +195,13 @@
         type="button"
         class="text-button"
         disabled={busy}
-        onclick={oncopy}>Copy signed text</button
-      >{/if}
-    <label for="relay-import-text">Signed text from this contact</label
-    ><textarea
+        onclick={oncopy}
+      >
+        Copy signed text
+      </button>{/if}
+    <label for="relay-import-text">
+      Signed text from this contact
+    </label><textarea
       id="relay-import-text"
       value={importText}
       maxlength={maxRelayCarryBytes}
@@ -202,8 +213,10 @@
       type="button"
       class="secondary-button compact"
       disabled={busy || !loaded || !validRelayCarry(importText)}
-      onclick={oninspect}>Inspect signed text</button
+      onclick={oninspect}
     >
+      Inspect signed text
+    </button>
     <p class="muted small">
       Inspection verifies the saved identity and proposal locally. Approving a
       new service uses the separate unchecked consent control.
@@ -215,8 +228,9 @@
       class="text-button"
       disabled={busy || loading}
       onclick={onreload}
-      >{loading ? 'Checking…' : 'Reload service status'}</button
-    >{/if}
+    >
+      {loading ? 'Checking…' : 'Reload service status'}
+    </button>{/if}
 </section>
 
 <style>

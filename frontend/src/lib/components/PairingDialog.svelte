@@ -102,18 +102,18 @@
 
     {#if hasPairingIdentity(status)}
       <div class="fingerprint-group">
-        <span class="fingerprint-label" id="peer-fingerprint-label"
-          >Their fingerprint</span
-        >
-        <code class="fingerprint" aria-labelledby="peer-fingerprint-label"
-          >{groupedFingerprint(status.peerFingerprint)}</code
-        >
-        <span class="fingerprint-label" id="local-fingerprint-label"
-          >Your fingerprint</span
-        >
-        <code class="fingerprint" aria-labelledby="local-fingerprint-label"
-          >{groupedFingerprint(status.localFingerprint)}</code
-        >
+        <span class="fingerprint-label" id="peer-fingerprint-label">
+          Their fingerprint
+        </span>
+        <code class="fingerprint" aria-labelledby="peer-fingerprint-label">
+          {groupedFingerprint(status.peerFingerprint)}
+        </code>
+        <span class="fingerprint-label" id="local-fingerprint-label">
+          Your fingerprint
+        </span>
+        <code class="fingerprint" aria-labelledby="local-fingerprint-label">
+          {groupedFingerprint(status.localFingerprint)}
+        </code>
       </div>
     {/if}
     {#if hasPairingIdentity(status) && status.expiresAt !== ''}
@@ -133,19 +133,21 @@
       class="secondary-button compact"
       disabled={denying}
       onclick={() => ondeny(status.requestID)}
-      >{denying
+    >
+      {denying
         ? 'Canceling…'
         : status.state === 'awaiting-approval'
           ? 'Deny'
-          : 'Cancel pairing'}</button
-    >
+          : 'Cancel pairing'}
+    </button>
     {#if status.state === 'awaiting-approval'}
       <button
         class="primary-button compact"
         disabled={busy}
         onclick={() => onapprove(status.requestID, status.peerFingerprint)}
-        >{busy ? 'Approving…' : 'Approve'}</button
       >
+        {busy ? 'Approving…' : 'Approve'}
+      </button>
     {/if}
   </div>
 </dialog>

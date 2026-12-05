@@ -124,10 +124,10 @@
     <span class="toggle-icon"><Icon name="folder" /></span>
     <strong>Photos, videos & files</strong>
     {#if pending > 0}<span class="pending-badge">{pending} waiting</span>{/if}
-    <span class="attachment-count" id={`${contentID}-summary`}
-      >{items.length + drafts.length}
-      {items.length + drafts.length === 1 ? 'file' : 'files'}</span
-    >
+    <span class="attachment-count" id={`${contentID}-summary`}>
+      {items.length + drafts.length}
+      {items.length + drafts.length === 1 ? 'file' : 'files'}
+    </span>
     <span class="chevron"><Icon name="chevronDown" size="1.1em" /></span>
   </button>
   {#if notice}<p class="panel-alert" role="alert">{notice}</p>{/if}
@@ -139,22 +139,24 @@
           class="secondary-button compact"
           disabled={busy || !stageAllowed}
           onclick={() => onpick(original)}
-          ><Icon name="attach" size="1.1em" />Choose file…</button
         >
+          <Icon name="attach" size="1.1em" />Choose file…
+        </button>
         <button
           type="button"
           class="secondary-button compact"
           disabled={busy || !stageAllowed}
           onclick={onpaste}
-          ><Icon name="image" size="1.1em" />Paste image</button
         >
-        <label class="check-row"
-          ><input
+          <Icon name="image" size="1.1em" />Paste image
+        </button>
+        <label class="check-row">
+          <input
             type="checkbox"
             bind:checked={original}
             disabled={busy || !stageAllowed}
-          /> Send as file (keep original bytes)</label
-        >
+          /> Send as file (keep original bytes)
+        </label>
       </div>
       {#if stageAllowed}<div
           class="drop-hint"
@@ -163,23 +165,23 @@
         >
           <Icon name="dragDrop" size="1.6em" />
           <p>
-            <strong
-              >{dragActive
+            <strong>
+              {dragActive
                 ? 'Drop a file to prepare an attachment.'
-                : 'Drop a file anywhere in this window.'}</strong
-            >
+                : 'Drop a file anywhere in this window.'}
+            </strong>
             Images are re-encoded to remove metadata by default. Files stay local
             until you choose Send. One file per drop, up to 2 GiB.
           </p>
         </div>{/if}
-      <label class="image-permission check-row"
-        ><input
+      <label class="image-permission check-row">
+        <input
           type="checkbox"
           checked={autoAcceptImages}
           disabled={busy}
           onchange={(event) => onautoaccept(event.currentTarget.checked)}
-        /> Automatically accept images up to 25 MB from this contact</label
-      >
+        /> Automatically accept images up to 25 MB from this contact
+      </label>
       {#if wireNotice}<p class="panel-status" role="status">
           {wireNotice}
         </p>{/if}
@@ -190,16 +192,16 @@
                 src={draft.previewURL}
                 alt="Ready to send"
                 loading="lazy"
-              />{:else}<span class="kind"
-                ><Icon name={kindIcon(draft.mediaType)} size="1.6em" /></span
-              >{/if}
+              />{:else}<span class="kind">
+                <Icon name={kindIcon(draft.mediaType)} size="1.6em" />
+              </span>{/if}
           </div>
           <div class="details">
             <p dir="auto"><strong>{draft.name}</strong> · {size(draft.size)}</p>
             <span class="state-badge tone-warn">Ready to send</span>
             {#if draft.requiresRelayWarning}
-              <label class="check-row"
-                ><input
+              <label class="check-row">
+                <input
                   type="checkbox"
                   checked={Boolean(relay[draft.handle])}
                   onchange={(event) =>
@@ -207,8 +209,8 @@
                       ...relay,
                       [draft.handle]: event.currentTarget.checked,
                     })}
-                /> This large transfer may use relay bandwidth. Allow it to continue?</label
-              >
+                /> This large transfer may use relay bandwidth. Allow it to continue?
+              </label>
             {/if}
             <div class="card-actions">
               <button
@@ -218,14 +220,17 @@
                   !wireAllowed ||
                   (draft.requiresRelayWarning && !relay[draft.handle])}
                 onclick={() => onsend(draft, Boolean(relay[draft.handle]))}
-                ><Icon name="send" size="1.1em" />Send file</button
               >
+                <Icon name="send" size="1.1em" />Send file
+              </button>
               <button
                 type="button"
                 class="text-button"
                 disabled={busy}
-                onclick={() => ondiscard(draft)}>Discard</button
+                onclick={() => ondiscard(draft)}
               >
+                Discard
+              </button>
             </div>
           </div>
         </article>
@@ -247,29 +252,31 @@
                     src={item.previewURL}
                     alt={item.name}
                     loading="lazy"
-                  />{:else}<span class="kind"
-                    ><Icon name={kindIcon(item.mediaType)} size="1.6em" /></span
-                  >{/if}
+                  />{:else}<span class="kind">
+                    <Icon name={kindIcon(item.mediaType)} size="1.6em" />
+                  </span>{/if}
               </div>
               <div class="details">
                 <p dir="auto">
                   <strong>{item.name}</strong> · {size(item.size)}<span
                     class="state-badge {stateTone(item.state)}"
-                    ><Icon
+                  >
+                    <Icon
                       name={item.direction === 'incoming' ? 'download' : 'send'}
                       size="1em"
                     />
-                    · {item.state}</span
-                  >
+                    · {item.state}
+                  </span>
                 </p>
                 {#if item.state === 'complete' && playableVideo(item.mediaType) && videos[item.id]}<video
                     src={videos[item.id]}
                     controls
                     playsinline
                     preload="none"
-                    ><track kind="captions" />Your system cannot play this
-                    video. Save it to view with another app.</video
-                  >{/if}
+                  >
+                    <track kind="captions" />Your system cannot play this video.
+                    Save it to view with another app.
+                  </video>{/if}
                 {#if item.state !== 'complete' && item.state !== 'declined' && item.state !== 'failed' && !(item.state === 'offered' && item.direction === 'incoming') && item.state !== 'paused'}
                   <div class="progress-row">
                     <progress
@@ -277,9 +284,9 @@
                       value={item.transferredBytes}
                       aria-label="File transfer progress"
                     ></progress>
-                    <span
-                      >{size(item.transferredBytes)} / {size(item.size)}</span
-                    >
+                    <span>
+                      {size(item.transferredBytes)} / {size(item.size)}
+                    </span>
                   </div>
                 {/if}
                 <div class="card-actions">
@@ -289,23 +296,26 @@
                       class="primary-button compact"
                       disabled={busy || !wireAllowed}
                       onclick={() => ondecision(item, 'accept')}
-                      ><Icon name="check" size="1.1em" />Accept</button
                     >
+                      <Icon name="check" size="1.1em" />Accept
+                    </button>
                     <button
                       type="button"
                       class="text-button"
                       disabled={busy}
                       onclick={() => ondecision(item, 'decline')}
-                      >Decline</button
                     >
+                      Decline
+                    </button>
                   {:else if item.state === 'paused'}
                     <button
                       type="button"
                       class="secondary-button compact"
                       disabled={busy || !wireAllowed}
                       onclick={() => ondecision(item, 'resume')}
-                      ><Icon name="play" size="1.1em" />Resume</button
                     >
+                      <Icon name="play" size="1.1em" />Resume
+                    </button>
                   {:else if item.state === 'complete'}
                     {#if viewableImage(item.mediaType)}
                       <button
@@ -313,37 +323,43 @@
                         class="secondary-button compact"
                         disabled={busy}
                         onclick={() => onpreview(item)}
-                        ><Icon name="eye" size="1.1em" />View image</button
                       >
+                        <Icon name="eye" size="1.1em" />View image
+                      </button>
                     {/if}
                     {#if playableVideo(item.mediaType) && !videos[item.id]}<button
                         type="button"
                         class="secondary-button compact"
                         disabled={busy}
                         onclick={() => onpreview(item)}
-                        ><Icon name="play" size="1.1em" />Play video</button
-                      >{/if}
+                      >
+                        <Icon name="play" size="1.1em" />Play video
+                      </button>{/if}
                     <button
                       type="button"
                       class="secondary-button compact"
                       disabled={busy}
                       onclick={() => onsave(item)}
-                      ><Icon name="download" size="1.1em" />Save…</button
                     >
+                      <Icon name="download" size="1.1em" />Save…
+                    </button>
                     {#if saved[item.id]}<button
                         type="button"
                         class="text-button"
                         disabled={busy}
-                        onclick={() => onreveal(item)}>Show in folder</button
-                      >{/if}
+                        onclick={() => onreveal(item)}
+                      >
+                        Show in folder
+                      </button>{/if}
                   {:else if item.state !== 'declined' && item.state !== 'failed'}
                     <button
                       type="button"
                       class="text-button"
                       disabled={busy}
                       onclick={() => ondecision(item, 'cancel')}
-                      >Pause transfer</button
                     >
+                      Pause transfer
+                    </button>
                   {/if}
                   {#if item.state !== 'complete' && item.state !== 'declined' && item.state !== 'failed' && !(item.state === 'offered' && item.direction === 'incoming')}
                     <button
@@ -351,15 +367,18 @@
                       class="text-button"
                       disabled={busy}
                       onclick={() => ondecision(item, 'withdraw')}
-                      >Cancel transfer</button
                     >
+                      Cancel transfer
+                    </button>
                   {/if}
                   <button
                     type="button"
                     class="text-button"
                     disabled={busy}
-                    onclick={() => ondelete(item)}>Delete attachment…</button
+                    onclick={() => ondelete(item)}
                   >
+                    Delete attachment…
+                  </button>
                 </div>
                 {#if item.state === 'complete' && playableVideo(item.mediaType)}
                   <p class="hint">
@@ -390,8 +409,9 @@
                     class="secondary-button compact"
                     disabled={busy || !wireAllowed}
                     onclick={() => ondecision(item, 'allow-relay')}
-                    >Allow relay bandwidth</button
-                  >{/if}
+                  >
+                    Allow relay bandwidth
+                  </button>{/if}
               </div>
             </article>
           {/if}
@@ -401,8 +421,10 @@
           type="button"
           class="text-button"
           disabled={busy}
-          onclick={onolder}>Load older attachments</button
-        >{/if}
+          onclick={onolder}
+        >
+          Load older attachments
+        </button>{/if}
     {/if}
   </div>
 </section>

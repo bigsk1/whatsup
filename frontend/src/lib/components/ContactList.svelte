@@ -36,21 +36,22 @@
       />
       <span class="contact-details">
         <strong>{contactLabel(contact)}</strong>
-        <span class="contact-status tone-{presenceTone(contact.state)}"
-          >{connectionLabel(contact.state)}</span
-        >
-        <span class="contact-meta"
-          ><span aria-label="Connection path"
-            >{contact.state === 'connected' ? contact.path : 'Unknown'}</span
-          ><code>{contact.peerFingerprint.slice(0, 12)}…</code></span
-        >
+        <span class="contact-status tone-{presenceTone(contact.state)}">
+          {connectionLabel(contact.state)}
+        </span>
+        <span class="contact-meta">
+          <span aria-label="Connection path">
+            {contact.state === 'connected' ? contact.path : 'Unknown'}
+          </span><code>{contact.peerFingerprint.slice(0, 12)}…</code>
+        </span>
       </span>
       {#if contact.unread > 0}
         <span
           class="unread-count"
           aria-label={`${contact.unread} unread messages`}
-          >{contact.unread > 99 ? '99+' : contact.unread}</span
         >
+          {contact.unread > 99 ? '99+' : contact.unread}
+        </span>
       {/if}
     </button>
   {/each}

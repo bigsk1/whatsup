@@ -200,30 +200,32 @@
       class="secondary-button compact"
       disabled={busy || !call}
       onclick={() => call && onend(call)}
-      ><Icon name="phoneEnd" size="1.1em" /><span>Decline</span></button
     >
+      <Icon name="phoneEnd" size="1.1em" /><span>Decline</span>
+    </button>
     {#if call?.video}
       <button
         class="secondary-button compact"
         disabled={busy || !call}
         onclick={() => call && onanswer(call, false)}
-        ><Icon name="phone" size="1.1em" /><span>Accept without video</span
-        ></button
       >
+        <Icon name="phone" size="1.1em" /><span>Accept without video</span>
+      </button>
       <button
         class="primary-button compact"
         disabled={busy || !call}
         onclick={() => call && onanswer(call, true)}
-        ><Icon name="video" size="1.1em" /><span>Accept with video</span
-        ></button
       >
+        <Icon name="video" size="1.1em" /><span>Accept with video</span>
+      </button>
     {:else}
       <button
         class="primary-button compact"
         disabled={busy || !call}
         onclick={() => call && onanswer(call, false)}
-        ><Icon name="phone" size="1.1em" /><span>Accept</span></button
       >
+        <Icon name="phone" size="1.1em" /><span>Accept</span>
+      </button>
     {/if}
   </div>
 </dialog>
@@ -235,8 +237,9 @@
     aria-label={call.video ? 'Video call' : 'Voice call'}
     aria-live="polite"
   >
-    <span class="call-icon"><Icon name={call.video ? 'video' : 'phone'} /></span
-    >
+    <span class="call-icon">
+      <Icon name={call.video ? 'video' : 'phone'} />
+    </span>
     <span class="call-who">
       <strong dir="auto">{name}</strong>
       <span class="call-status">{status}{answered ? ` · ${path}` : ''}</span>
@@ -254,8 +257,9 @@
         aria-label={call.micMuted ? 'Unmute microphone' : 'Mute microphone'}
         title={call.micMuted ? 'Unmute microphone' : 'Mute microphone'}
         onclick={() => call && onmute(call)}
-        ><Icon name={call.micMuted ? 'micOff' : 'mic'} /></button
       >
+        <Icon name={call.micMuted ? 'micOff' : 'mic'} />
+      </button>
       {#if call.video}
         <button
           type="button"
@@ -265,26 +269,30 @@
           aria-label={camera === 'off' ? 'Turn camera on' : 'Turn camera off'}
           title={camera === 'off' ? 'Turn camera on' : 'Turn camera off'}
           onclick={() => call && oncamera?.(call, false)}
-          ><Icon name={camera === 'off' ? 'videoOff' : 'video'} /></button
         >
+          <Icon name={camera === 'off' ? 'videoOff' : 'video'} />
+        </button>
       {/if}
       <button
         type="button"
         class="secondary-button compact"
         aria-expanded={showDetails}
         aria-controls="call-details"
-        onclick={() => (showDetails = !showDetails)}>Details</button
+        onclick={() => (showDetails = !showDetails)}
       >
+        Details
+      </button>
     {/if}
     <button
       type="button"
       class="danger-button compact end-call"
       aria-label={answered ? 'Hang up' : 'Cancel call'}
       onclick={() => call && onend(call)}
-      ><Icon name="phoneEnd" size="1.1em" /><span
-        >{answered ? 'Hang up' : 'Cancel'}</span
-      ></button
     >
+      <Icon name="phoneEnd" size="1.1em" /><span>
+        {answered ? 'Hang up' : 'Cancel'}
+      </span>
+    </button>
     {#if showVideo}
       <div class="call-video">
         <canvas
@@ -315,8 +323,9 @@
               type="button"
               class="secondary-button compact"
               onclick={() => call && oncamera?.(call, true)}
-              >Send video over the relay</button
             >
+              Send video over the relay
+            </button>
           </div>
         {/if}
       </div>
@@ -378,8 +387,10 @@
       type="button"
       class="icon-button"
       aria-label="Dismiss call notice"
-      onclick={ondismiss}><Icon name="close" size="1em" /></button
+      onclick={ondismiss}
     >
+      <Icon name="close" size="1em" />
+    </button>
   </div>
 {/if}
 

@@ -88,18 +88,18 @@
             The existing OS credential is missing or cannot unlock this device’s
             data. Restoring also replaces that credential.
           </p>{/if}
-        {#if preview.replaceRequired || preview.credentialResetRequired}<label
-            ><input type="checkbox" bind:checked={replace} disabled={busy} />
+        {#if preview.replaceRequired || preview.credentialResetRequired}<label>
+            <input type="checkbox" bind:checked={replace} disabled={busy} />
             Replace existing local data{preview.credentialResetRequired
               ? ' and its OS credential'
-              : ''} with this authenticated copy</label
-          >{/if}
-        <label
-          ><input type="checkbox" bind:checked={required} disabled={busy} /> Require
-          an app passphrase on this device</label
-        >
-        {#if required}<label
-            >New app passphrase<input
+              : ''} with this authenticated copy
+          </label>{/if}
+        <label>
+          <input type="checkbox" bind:checked={required} disabled={busy} /> Require
+          an app passphrase on this device
+        </label>
+        {#if required}<label>
+            New app passphrase<input
               type="password"
               bind:value={secret}
               autocomplete="off"
@@ -107,9 +107,9 @@
               autocapitalize="off"
               maxlength="1024"
               disabled={busy}
-            /></label
-          ><label
-            >Confirm app passphrase<input
+            />
+          </label><label>
+            Confirm app passphrase<input
               type="password"
               bind:value={confirm}
               autocomplete="off"
@@ -117,8 +117,8 @@
               autocapitalize="off"
               maxlength="1024"
               disabled={busy}
-            /></label
-          >
+            />
+          </label>
           <p class="muted small">
             12–1024 UTF-8 bytes. Spaces and Unicode are kept exactly as entered.
           </p>
@@ -134,8 +134,10 @@
         type="button"
         class="secondary-button"
         disabled={busy}
-        onclick={cancel}>Cancel</button
-      ><button
+        onclick={cancel}
+      >
+        Cancel
+      </button><button
         type="submit"
         class="primary-button"
         disabled={busy ||
@@ -143,8 +145,9 @@
           ((preview.replaceRequired || preview.credentialResetRequired) &&
             !replace) ||
           (required && (!validSecret(secret) || secret !== confirm))}
-        >{busy ? 'Restoring…' : 'Restore recovery copy'}</button
       >
+        {busy ? 'Restoring…' : 'Restore recovery copy'}
+      </button>
     </div>
   </form>
 </dialog>

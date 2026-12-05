@@ -113,8 +113,10 @@
     <button
       bind:this={cancelButton}
       class="secondary-button compact"
-      onclick={close}>Cancel</button
+      onclick={close}
     >
+      Cancel
+    </button>
     {#if allowed}
       <button
         class="primary-button compact"
@@ -125,10 +127,11 @@
           close();
           onstart(id, withVideo);
         }}
-        ><Icon name={video ? 'video' : 'phone'} size="1.1em" /><span
-          >{video ? 'Video call' : 'Call'}</span
-        ></button
       >
+        <Icon name={video ? 'video' : 'phone'} size="1.1em" /><span>
+          {video ? 'Video call' : 'Call'}
+        </span>
+      </button>
     {:else}
       <button
         class="primary-button compact"
@@ -137,8 +140,10 @@
           const withVideo = video;
           close();
           onenable(withVideo);
-        }}>{video ? 'Turn on video calls' : 'Turn on voice calls'}</button
+        }}
       >
+        {video ? 'Turn on video calls' : 'Turn on voice calls'}
+      </button>
     {/if}
   </div>
 </dialog>

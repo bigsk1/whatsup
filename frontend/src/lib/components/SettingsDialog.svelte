@@ -208,31 +208,32 @@
           event.preventDefault();
           close();
         }}
-        ><Logo size="2.4rem" /><span
-          >WhatsUp<span class="brand-period">.</span><small>YOUR SPACE</small
-          ></span
-        ></a
       >
+        <Logo size="2.4rem" /><span>
+          WhatsUp<span class="brand-period">.</span><small>YOUR SPACE</small>
+        </span>
+      </a>
       <p class="settings-nav-label">SETTINGS</p>
       <nav aria-label="Settings pages">
         {#each pages as page}<button
             class:selected={selected === page.id}
             aria-current={selected === page.id ? 'page' : undefined}
             onclick={() => choose(page.id)}
-            ><Icon name={page.icon} /><span>{page.title}</span></button
-          >{/each}
+          >
+            <Icon name={page.icon} /><span>{page.title}</span>
+          </button>{/each}
       </nav>
       <div class="settings-sidebar-bottom">
         <div class="settings-device">
           <Icon name="lock" />
           <p>
-            On this device<small
-              >{status.storageState === 'unlocked'
+            On this device<small>
+              {status.storageState === 'unlocked'
                 ? 'Storage unlocked'
                 : status.storageState === 'locked'
                   ? 'Storage locked'
-                  : 'Storage unavailable'}</small
-            >
+                  : 'Storage unavailable'}
+            </small>
           </p>
         </div>
         <p class="settings-version">WhatsUp <span>{status.version}</span></p>
@@ -241,13 +242,13 @@
     <div class="settings-main">
       <header class="settings-topbar">
         <p>
-          Settings <Icon name="chevronRight" size="0.9em" /><strong
-            >{pageTitle}</strong
-          >
+          Settings <Icon name="chevronRight" size="0.9em" /><strong>
+            {pageTitle}
+          </strong>
         </p>
-        <button class="secondary-button compact settings-back" onclick={close}
-          ><Icon name="arrowLeft" size="1.1em" /> Back to chats</button
-        >
+        <button class="secondary-button compact settings-back" onclick={close}>
+          <Icon name="arrowLeft" size="1.1em" /> Back to chats
+        </button>
       </header>
       <main class="settings-scroll" aria-labelledby="settings-page-title">
         <div class="settings-content">
@@ -309,10 +310,11 @@
                     avatars.loading ||
                     !avatars.snapshot}
                   onclick={onchooseavatar}
-                  >{avatars.snapshot?.ownURL
-                    ? 'Replace profile picture…'
-                    : 'Choose profile picture…'}</button
                 >
+                  {avatars.snapshot?.ownURL
+                    ? 'Replace profile picture…'
+                    : 'Choose profile picture…'}
+                </button>
                 <button
                   class="text-button"
                   disabled={!unlocked ||
@@ -320,25 +322,29 @@
                     avatars.busy ||
                     avatars.loading ||
                     !avatars.snapshot?.ownURL}
-                  onclick={onremoveavatar}>Remove profile picture</button
+                  onclick={onremoveavatar}
                 >
+                  Remove profile picture
+                </button>
                 <button
                   class="text-button"
                   disabled={!unlocked ||
                     busy ||
                     avatars.busy ||
                     avatars.loading}
-                  onclick={onreloadavatars}>Refresh pictures</button
+                  onclick={onreloadavatars}
                 >
+                  Refresh pictures
+                </button>
               </div>
-              <label class="settings-toggle-row" for="share-avatar"
-                ><span
-                  ><strong>Share my profile picture</strong><small
-                    >Off by default. Turning this off clears your shared picture
+              <label class="settings-toggle-row" for="share-avatar">
+                <span>
+                  <strong>Share my profile picture</strong><small>
+                    Off by default. Turning this off clears your shared picture
                     on each contact's device when it next connects with photo
-                    support.</small
-                  ></span
-                ><input
+                    support.
+                  </small>
+                </span><input
                   id="share-avatar"
                   type="checkbox"
                   checked={avatars.snapshot?.shareAvatar ?? false}
@@ -352,15 +358,15 @@
                       event.currentTarget.checked,
                       avatars.snapshot?.showContactPhotos ?? true,
                     )}
-                /><span class="toggle-track" aria-hidden="true"></span></label
-              >
-              <label class="settings-toggle-row" for="show-contact-photos"
-                ><span
-                  ><strong>Show contact photos</strong><small
-                    >Use shared pictures for your contacts. When off, or no
-                    picture was shared, their letter avatar stays.</small
-                  ></span
-                ><input
+                /><span class="toggle-track" aria-hidden="true"></span>
+              </label>
+              <label class="settings-toggle-row" for="show-contact-photos">
+                <span>
+                  <strong>Show contact photos</strong><small>
+                    Use shared pictures for your contacts. When off, or no
+                    picture was shared, their letter avatar stays.
+                  </small>
+                </span><input
                   id="show-contact-photos"
                   type="checkbox"
                   checked={avatars.snapshot?.showContactPhotos ?? true}
@@ -374,8 +380,8 @@
                       avatars.snapshot?.shareAvatar ?? false,
                       event.currentTarget.checked,
                     )}
-                /><span class="toggle-track" aria-hidden="true"></span></label
-              >
+                /><span class="toggle-track" aria-hidden="true"></span>
+              </label>
               {#if avatars.notice}<p
                   class="settings-inline-notice"
                   role="status"
@@ -403,9 +409,9 @@
                   });
                 }}
               >
-                <label class="settings-field" for="display-name"
-                  >Display name</label
-                ><input
+                <label class="settings-field" for="display-name">
+                  Display name
+                </label><input
                   id="display-name"
                   class="settings-input"
                   bind:value={displayName}
@@ -422,13 +428,13 @@
                   Up to 64 characters. Your device fingerprint stays the same
                   when your name changes.
                 </p>
-                <label class="settings-toggle-row" for="share-name"
-                  ><span
-                    ><strong>Share my display name</strong><small
-                      >Send your name to your approved contact over the
-                      encrypted connection.</small
-                    ></span
-                  ><input
+                <label class="settings-toggle-row" for="share-name">
+                  <span>
+                    <strong>Share my display name</strong><small>
+                      Send your name to your approved contact over the encrypted
+                      connection.
+                    </small>
+                  </span><input
                     id="share-name"
                     type="checkbox"
                     bind:checked={shareDisplayName}
@@ -437,8 +443,8 @@
                       profileLoading ||
                       profileSaving ||
                       busy}
-                  /><span class="toggle-track" aria-hidden="true"></span></label
-                >
+                  /><span class="toggle-track" aria-hidden="true"></span>
+                </label>
                 <div class="settings-save-row">
                   <button
                     class="primary-button compact"
@@ -449,10 +455,14 @@
                       busy ||
                       !validDisplayName(displayName.trim())}
                     type="submit"
-                    >{profileSaving ? 'Saving…' : 'Save profile'}</button
-                  >{#if profileLoading}<span class="muted small" role="status"
-                      >Loading profile…</span
-                    >{/if}
+                  >
+                    {profileSaving ? 'Saving…' : 'Save profile'}
+                  </button>{#if profileLoading}<span
+                      class="muted small"
+                      role="status"
+                    >
+                      Loading profile…
+                    </span>{/if}
                 </div>
               </form>
               {#if profileNotice}<p
@@ -471,8 +481,10 @@
                   <button
                     class="secondary-button compact"
                     disabled={!native || busy}
-                    onclick={onstorage}>Go online</button
+                    onclick={onstorage}
                   >
+                    Go online
+                  </button>
                 </div>{/if}
             </section>
             <section
@@ -493,8 +505,9 @@
                   id="identity-fingerprint"
                   class="fingerprint"
                   aria-label="Your identity fingerprint"
-                  >{groupedFingerprint(status.identityFingerprint)}</output
-                >{:else}<p class="muted small">
+                >
+                  {groupedFingerprint(status.identityFingerprint)}
+                </output>{:else}<p class="muted small">
                   {native
                     ? 'Available after you unlock storage.'
                     : 'Available in the desktop app.'}
@@ -526,9 +539,9 @@
                     onsavecontact(conversation.contactID, localName.trim());
                   }}
                 >
-                  <label class="settings-field" for="local-contact-name"
-                    >Name on this device</label
-                  ><input
+                  <label class="settings-field" for="local-contact-name">
+                    Name on this device
+                  </label><input
                     id="local-contact-name"
                     class="settings-input"
                     bind:value={localName}
@@ -548,8 +561,9 @@
                         contactSaving ||
                         !validDisplayName(localName.trim())}
                       type="submit"
-                      >{contactSaving ? 'Saving…' : 'Save contact name'}</button
                     >
+                      {contactSaving ? 'Saving…' : 'Save contact name'}
+                    </button>
                   </div>
                 </form>
                 {#if contactNotice}<p
@@ -566,11 +580,9 @@
                   <div>
                     <dt>Verified fingerprint</dt>
                     <dd>
-                      <output class="fingerprint"
-                        >{groupedFingerprint(
-                          conversation.peerFingerprint,
-                        )}</output
-                      >
+                      <output class="fingerprint">
+                        {groupedFingerprint(conversation.peerFingerprint)}
+                      </output>
                     </dd>
                   </div>
                 </dl>
@@ -636,8 +648,10 @@
                 <button
                   class="secondary-button compact"
                   disabled={busy || !canForget}
-                  onclick={onforget}>Forget contact…</button
+                  onclick={onforget}
                 >
+                  Forget contact…
+                </button>
               </section>
             {:else}<section class="settings-card settings-page-empty">
                 <Icon name="contact" size="1.8em" />
@@ -656,11 +670,15 @@
                 {#if native && !unlocked}<button
                     class="secondary-button compact"
                     disabled={busy}
-                    onclick={onstorage}>Go online</button
-                  >{:else}<button
+                    onclick={onstorage}
+                  >
+                    Go online
+                  </button>{:else}<button
                     class="secondary-button compact"
-                    onclick={close}>Back to chats</button
-                  >{/if}
+                    onclick={close}
+                  >
+                    Back to chats
+                  </button>{/if}
               </section>{/if}
           {:else if selected === 'appearance'}
             <section
@@ -671,10 +689,9 @@
                 <div class="preview-head">
                   <Logo size="2rem" />
                   <span class="preview-name">Sam</span>
-                  <span class="status-pill tone-ok"
-                    ><span class="status-dot"></span><span>Connected</span
-                    ></span
-                  >
+                  <span class="status-pill tone-ok">
+                    <span class="status-dot"></span><span>Connected</span>
+                  </span>
                 </div>
                 <p class="preview-bubble">Hey! Are we still on for tonight?</p>
                 <p class="preview-bubble outgoing">
@@ -696,10 +713,11 @@
                         ...preferences,
                         palette: skinInfo(preferences.skin).signature,
                       })}
-                    ><Icon name="sparkle" size="1.1em" />Use {paletteInfo(
-                      skinInfo(preferences.skin).signature,
-                    ).name} colors</button
                   >
+                    <Icon name="sparkle" size="1.1em" />Use {paletteInfo(
+                      skinInfo(preferences.skin).signature,
+                    ).name} colors
+                  </button>
                 {/if}
               </div>
             </section>
@@ -720,7 +738,8 @@
                   <label
                     class="skin-choice skin-{skin.id}"
                     class:chosen={preferences.skin === skin.id}
-                    ><input
+                  >
+                    <input
                       type="radio"
                       name="skin"
                       value={skin.id}
@@ -729,14 +748,17 @@
                       checked={preferences.skin === skin.id}
                       onchange={() =>
                         onpreferences({ ...preferences, skin: skin.id })}
-                    /><span class="skin-art"
-                      ><Logo size="3rem" skin={skin.id} /></span
-                    ><span class="skin-name" aria-hidden="true"
-                      >{skin.name}</span
-                    ><span class="skin-tagline" id={`skin-${skin.id}-tagline`}
-                      >{skin.tagline}</span
-                    ></label
-                  >
+                    /><span class="skin-art">
+                      <Logo size="3rem" skin={skin.id} />
+                    </span><span class="skin-name" aria-hidden="true">
+                      {skin.name}
+                    </span><span
+                      class="skin-tagline"
+                      id={`skin-${skin.id}-tagline`}
+                    >
+                      {skin.tagline}
+                    </span>
+                  </label>
                 {/each}
               </fieldset>
             </section>
@@ -760,7 +782,8 @@
                       <label
                         class="palette-choice"
                         class:chosen={preferences.palette === palette.id}
-                        ><input
+                      >
+                        <input
                           type="radio"
                           name="palette"
                           value={palette.id}
@@ -774,7 +797,8 @@
                           class="palette-art"
                           aria-hidden="true"
                           {@attach paint(palette.colors.bg)}
-                          ><span
+                        >
+                          <span
                             class="art-panel"
                             {@attach paint(palette.colors.panel)}
                           ></span><span
@@ -786,20 +810,20 @@
                           ></span><span
                             class="art-dot"
                             {@attach paint(palette.colors.accent2)}
-                          ></span></span
-                        ><span class="palette-name">{palette.name}</span></label
-                      >
+                          ></span>
+                        </span><span class="palette-name">{palette.name}</span>
+                      </label>
                     {/each}
                   </div>
                 </fieldset>
               {/each}
-              <label class="settings-toggle-row" for="follow-system"
-                ><span
-                  ><strong>Match system light and dark</strong><small
-                    >Switch to a light color scheme when your system uses light
-                    mode.</small
-                  ></span
-                ><input
+              <label class="settings-toggle-row" for="follow-system">
+                <span>
+                  <strong>Match system light and dark</strong><small>
+                    Switch to a light color scheme when your system uses light
+                    mode.
+                  </small>
+                </span><input
                   id="follow-system"
                   type="checkbox"
                   checked={preferences.followSystem}
@@ -808,8 +832,8 @@
                       ...preferences,
                       followSystem: event.currentTarget.checked,
                     })}
-                /><span class="toggle-track" aria-hidden="true"></span></label
-              >
+                /><span class="toggle-track" aria-hidden="true"></span>
+              </label>
               {#if preferences.followSystem}
                 <fieldset class="palette-group">
                   <legend>Light mode colors</legend>
@@ -818,7 +842,8 @@
                       <label
                         class="palette-choice"
                         class:chosen={preferences.lightPalette === palette.id}
-                        ><input
+                      >
+                        <input
                           type="radio"
                           name="light-palette"
                           value={palette.id}
@@ -833,7 +858,8 @@
                           class="palette-art"
                           aria-hidden="true"
                           {@attach paint(palette.colors.bg)}
-                          ><span
+                        >
+                          <span
                             class="art-panel"
                             {@attach paint(palette.colors.panel)}
                           ></span><span
@@ -845,9 +871,9 @@
                           ></span><span
                             class="art-dot"
                             {@attach paint(palette.colors.accent2)}
-                          ></span></span
-                        ><span class="palette-name">{palette.name}</span></label
-                      >
+                          ></span>
+                        </span><span class="palette-name">{palette.name}</span>
+                      </label>
                     {/each}
                   </div>
                 </fieldset>
@@ -868,26 +894,30 @@
                   <label
                     class="size-choice"
                     class:chosen={preferences.textSize === size}
-                    ><input
+                  >
+                    <input
                       type="radio"
                       name="text-size"
                       value={size}
                       checked={preferences.textSize === size}
                       onchange={() =>
                         onpreferences({ ...preferences, textSize: size })}
-                    /><span class="size-sample sample-{size}" aria-hidden="true"
-                      >Aa</span
-                    ><span>{textSizeLabels[size]}</span></label
-                  >
+                    /><span
+                      class="size-sample sample-{size}"
+                      aria-hidden="true"
+                    >
+                      Aa
+                    </span><span>{textSizeLabels[size]}</span>
+                  </label>
                 {/each}
               </fieldset>
-              <label class="settings-toggle-row" for="effects"
-                ><span
-                  ><strong>Animations and effects</strong><small
-                    >Glow, scanlines, blinking cursors and a little bounce. Your
-                    system’s reduced-motion setting always wins.</small
-                  ></span
-                ><input
+              <label class="settings-toggle-row" for="effects">
+                <span>
+                  <strong>Animations and effects</strong><small>
+                    Glow, scanlines, blinking cursors and a little bounce. Your
+                    system’s reduced-motion setting always wins.
+                  </small>
+                </span><input
                   id="effects"
                   type="checkbox"
                   checked={preferences.effects}
@@ -896,8 +926,8 @@
                       ...preferences,
                       effects: event.currentTarget.checked,
                     })}
-                /><span class="toggle-track" aria-hidden="true"></span></label
-              >
+                /><span class="toggle-track" aria-hidden="true"></span>
+              </label>
             </section>
           {:else if selected === 'app'}
             <section
@@ -913,12 +943,12 @@
                 {#each [{ key: 'closeToTray', label: 'Keep running when the window closes', help: 'Close to the tray. Choose Quit from the tray to exit.' }, { key: 'startAtLogin', label: 'Start WhatsUp when I sign in', help: 'Starts on this OS account only. This is off unless you enable it.' }, { key: 'notifications', label: 'Show new-message notifications', help: 'Notifications say only “New message” by default.' }, { key: 'notificationName', label: 'Include contact names in notifications', help: 'Allows names on the desktop and its notification history.' }, { key: 'notificationPreview', label: 'Include message previews in notifications', help: 'Allows message text on the desktop and its notification history.' }, { key: 'voiceCalls', label: 'Allow voice calls', help: 'Uses your microphone only during a call you place or answer. Off unless you turn it on. Headphones are recommended.' }, { key: 'callRingMuted', label: 'Silence the ring sound', help: 'Incoming calls still appear on screen.' }, { key: 'videoCalls', label: 'Allow video calls', help: 'Uses your camera only during a video call, while your camera is switched on. Needs voice calls on. Off unless you turn it on.' }] as option}
                   <label class="settings-toggle-row app-preference-row">
                     <span class="app-preference-copy">
-                      <strong id={`app-preference-${option.key}-label`}
-                        >{option.label}</strong
-                      >
-                      <small id={`app-preference-${option.key}-help`}
-                        >{option.help}</small
-                      >
+                      <strong id={`app-preference-${option.key}-label`}>
+                        {option.label}
+                      </strong>
+                      <small id={`app-preference-${option.key}-help`}>
+                        {option.help}
+                      </small>
                     </span>
                     <input
                       aria-labelledby={`app-preference-${option.key}-label`}
@@ -955,8 +985,9 @@
                   class="secondary-button compact"
                   disabled={appPreferences.busy}
                   onclick={onreloadapppreferences}
-                  >Reload app preferences</button
-                >{/if}
+                >
+                  Reload app preferences
+                </button>{/if}
             </section>
           {:else if selected === 'security'}
             {#if security.summary.backupAttention}
@@ -968,9 +999,9 @@
                   A local backup needs attention
                 </h2>
                 <p role="alert">
-                  WhatsUp could not authenticate or update <code
-                    >{security.summary.backupAttention}</code
-                  >.
+                  WhatsUp could not authenticate or update <code>
+                    {security.summary.backupAttention}
+                  </code>.
                 </p>
                 {#if security.summary.backupRepairAvailable}
                   <p class="muted small">
@@ -985,8 +1016,9 @@
                       security.busy ||
                       !security.loaded}
                     onclick={() => onsecurity('repair')}
-                    >Set aside and retry…</button
                   >
+                    Set aside and retry…
+                  </button>
                 {:else}
                   <p class="muted small">
                     This file or folder cannot be set aside safely. Keep its
@@ -1016,10 +1048,11 @@
                 disabled={!native || !unlocked || busy || security.busy}
                 onclick={() =>
                   onsecurity(status.requiresPassphrase ? 'disable' : 'enable')}
-                >{status.requiresPassphrase
-                  ? 'Disable app passphrase…'
-                  : 'Require app passphrase…'}</button
               >
+                {status.requiresPassphrase
+                  ? 'Disable app passphrase…'
+                  : 'Require app passphrase…'}
+              </button>
               {#if !unlocked}<p class="muted small">
                   Go online before changing your app passphrase.
                 </p>{/if}
@@ -1045,20 +1078,24 @@
                     !security.loaded ||
                     !security.summary.recoveryAvailable}
                   onclick={() => onsecurity('export')}
-                  >Export recovery copy…</button
-                ><button
+                >
+                  Export recovery copy…
+                </button><button
                   class="secondary-button compact"
                   disabled={!native || busy || security.busy}
                   onclick={() => onsecurity('import')}
-                  >Import recovery copy…</button
                 >
+                  Import recovery copy…
+                </button>
               </div>
               {#if security.notice}<p role="status">{security.notice}</p>{/if}
               {#if native && !security.loaded}<button
                   class="text-button"
                   disabled={security.busy}
-                  onclick={onreloadsecurity}>Reload security settings</button
-                >{/if}
+                  onclick={onreloadsecurity}
+                >
+                  Reload security settings
+                </button>{/if}
             </section>
           {:else}
             <section class="settings-card" aria-labelledby="storage-heading">
@@ -1074,22 +1111,23 @@
                 <Icon name="lock" />
               </div>
               <div class="settings-storage-row">
-                <span
-                  >{status.storageState === 'unlocked'
+                <span>
+                  {status.storageState === 'unlocked'
                     ? 'Unlocked on this device'
                     : status.storageState === 'locked'
                       ? 'Locked on this device'
-                      : 'Unavailable'}</span
-                ><button
+                      : 'Unavailable'}
+                </span><button
                   class="secondary-button compact"
                   disabled={!native || busy}
                   onclick={onstorage}
-                  >{busy
+                >
+                  {busy
                     ? 'Please wait…'
                     : status.storageState === 'unlocked'
                       ? 'Go offline'
-                      : 'Go online'}</button
-                >
+                      : 'Go online'}
+                </button>
               </div>
               <p class="muted small field-help">
                 {status.storageState === 'unlocked'
@@ -1100,8 +1138,9 @@
                   id="identity-fingerprint"
                   class="fingerprint"
                   aria-label="Your identity fingerprint"
-                  >{groupedFingerprint(status.identityFingerprint)}</output
-                >{/if}
+                >
+                  {groupedFingerprint(status.identityFingerprint)}
+                </output>{/if}
             </section>
             <section
               class="settings-card"

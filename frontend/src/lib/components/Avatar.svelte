@@ -24,7 +24,8 @@
 <span
   class="avatar avatar-tone-{avatarTone(seed || name)} {size}"
   aria-hidden="true"
-  >{#if source}<img
+>
+  {#if source}<img
       class="avatar-photo"
       src={source}
       alt=""
@@ -33,10 +34,11 @@
         const value = event.currentTarget.getAttribute('src');
         if (value === photoURL) failed = value;
       }}
-    />{:else}<span class="avatar-letter">{initial(name)}</span
-    >{/if}{#if presence}<span class="presence tone-{presence}"
-    ></span>{/if}</span
->
+    />{:else}<span class="avatar-letter">
+      {initial(name)}
+    </span>{/if}{#if presence}<span class="presence tone-{presence}"
+    ></span>{/if}
+</span>
 
 <style>
   .avatar-photo {

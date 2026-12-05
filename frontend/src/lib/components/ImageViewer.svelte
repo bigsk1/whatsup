@@ -31,11 +31,12 @@
         class="secondary-button compact"
         aria-pressed={actualSize}
         onclick={() => (actualSize = !actualSize)}
-        >{actualSize ? 'Fit image' : 'Actual size'}</button
       >
-      <button type="button" class="secondary-button compact" onclick={onclose}
-        >Close image</button
-      >
+        {actualSize ? 'Fit image' : 'Actual size'}
+      </button>
+      <button type="button" class="secondary-button compact" onclick={onclose}>
+        Close image
+      </button>
     </div>
     <div class="image-scroll">
       <img src={image.url} alt={image.name} class:actual={actualSize} />

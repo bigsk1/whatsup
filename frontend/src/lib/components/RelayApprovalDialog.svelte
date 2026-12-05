@@ -64,21 +64,23 @@
         encrypted traffic. Your verified identity pins and conversation stay
         saved.
       </p>
-      <label
-        ><input
+      <label>
+        <input
           type="checkbox"
           checked={consent}
           disabled={busy || !enabled}
           onchange={(event) => onconsent(event.currentTarget.checked)}
-        /> Allow this service for encrypted connections</label
-      >{/if}
+        /> Allow this service for encrypted connections
+      </label>{/if}
     {#if notice}<p role="alert">{notice}</p>{/if}
     {#if !loaded}<button
         type="button"
         class="text-button"
         disabled={busy}
-        onclick={onreload}>Reload service status</button
-      >{/if}
+        onclick={onreload}
+      >
+        Reload service status
+      </button>{/if}
   </div>
   <div class="dialog-footer">
     <button
@@ -86,14 +88,17 @@
       type="button"
       class="secondary-button"
       disabled={busy || !enabled}
-      onclick={() => snapshot && ondecline(snapshot.requestID)}>Decline</button
-    ><button
+      onclick={() => snapshot && ondecline(snapshot.requestID)}
+    >
+      Decline
+    </button><button
       type="button"
       class="primary-button"
       disabled={busy || !enabled || !consent}
       onclick={() => snapshot && onapprove(snapshot.requestID)}
-      >{busy ? 'Saving…' : 'Allow service change'}</button
     >
+      {busy ? 'Saving…' : 'Allow service change'}
+    </button>
   </div>
 </dialog>
 

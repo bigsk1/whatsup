@@ -35,8 +35,10 @@
     aria-hidden={label ? undefined : 'true'}
     role={label ? 'img' : undefined}
     aria-label={label || undefined}
-    focusable="false"><path d={pixelPaths[name]} /></svg
+    focusable="false"
   >
+    <path d={pixelPaths[name]} />
+  </svg>
 {:else}
   <Glyph
     class="icon"

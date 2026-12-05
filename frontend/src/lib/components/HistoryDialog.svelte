@@ -72,18 +72,21 @@
       class="secondary-button"
       bind:this={cancelButton}
       disabled={busy}
-      onclick={close}>Cancel</button
+      onclick={close}
     >
+      Cancel
+    </button>
     <button
       class="primary-button"
       disabled={busy || !enabled || contactID !== selectedContact}
       onclick={() => onconfirm(selectedContact, selectedMessage)}
-      >{busy
+    >
+      {busy
         ? 'Saving…'
         : selectedMessage
           ? 'Delete local message'
-          : 'Clear history'}</button
-    >
+          : 'Clear history'}
+    </button>
   </div>
 </dialog>
 

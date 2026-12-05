@@ -67,8 +67,10 @@
     aria-expanded={open}
     aria-haspopup="dialog"
     {disabled}
-    onclick={() => (open = !open)}><Icon name="smile" /></button
+    onclick={() => (open = !open)}
   >
+    <Icon name="smile" />
+  </button>
   {#if open}
     <div
       class="emoji-panel"
@@ -91,10 +93,13 @@
             aria-selected={active === index}
             class:active={active === index}
             onclick={() => (active = index)}
-            ><span aria-hidden="true">{group.emoji[0]}</span><span
-              class="sr-only">{group.name}</span
-            ></button
           >
+            <span aria-hidden="true">{group.emoji[0]}</span><span
+              class="sr-only"
+            >
+              {group.name}
+            </span>
+          </button>
         {/each}
       </div>
       <div class="emoji-grid" role="tabpanel" aria-label={groups[active].name}>
@@ -104,8 +109,10 @@
             class="emoji"
             onclick={() => {
               onpick(emoji);
-            }}>{emoji}</button
+            }}
           >
+            {emoji}
+          </button>
         {/each}
       </div>
     </div>

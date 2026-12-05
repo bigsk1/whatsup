@@ -20,19 +20,17 @@
       <h2 id="contact-storage-heading">Storage on this device</h2>
       <p class="muted small">Separate budgets for this contact.</p>
     </div>
-    <button class="text-button" disabled={value.loading} onclick={onreload}
-      >Refresh storage usage</button
-    >
+    <button class="text-button" disabled={value.loading} onclick={onreload}>
+      Refresh storage usage
+    </button>
   </div>
   {#if value.usage}
     {@const usage = value.usage}
     <div class="storage-budget">
       <div>
-        <strong>Message text</strong><span
-          >{bytes(usage.messagesUsedBytes)} of {bytes(
-            usage.messagesQuotaBytes,
-          )}</span
-        >
+        <strong>Message text</strong><span>
+          {bytes(usage.messagesUsedBytes)} of {bytes(usage.messagesQuotaBytes)}
+        </span>
       </div>
       <progress
         aria-label="Message text storage"
@@ -45,11 +43,11 @@
     </div>
     <div class="storage-budget">
       <div>
-        <strong>Photos, videos &amp; files</strong><span
-          >{bytes(usage.attachmentsUsedBytes)} of {bytes(
+        <strong>Photos, videos &amp; files</strong><span>
+          {bytes(usage.attachmentsUsedBytes)} of {bytes(
             usage.attachmentsQuotaBytes,
-          )}</span
-        >
+          )}
+        </span>
       </div>
       <progress
         aria-label="Attachment storage"

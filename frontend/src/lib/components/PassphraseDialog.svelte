@@ -129,8 +129,10 @@
               type="button"
               class="secondary-button"
               disabled={busy}
-              onclick={onrepair}>Set aside and retry…</button
+              onclick={onrepair}
             >
+              Set aside and retry…
+            </button>
           {:else if !backupRepairAvailable}
             <p>
               This file or folder cannot be set aside safely. Keep its contents
@@ -140,8 +142,8 @@
           {/if}
         </div>
       {/if}
-      {#if needsCurrent}<label
-          >Current app passphrase<input
+      {#if needsCurrent}<label>
+          Current app passphrase<input
             type="password"
             bind:value={current}
             autocomplete="off"
@@ -149,10 +151,10 @@
             autocapitalize="off"
             maxlength="1024"
             disabled={busy}
-          /></label
-        >{/if}
-      {#if needsSecret}<label
-          >{operation === 'unlock'
+          />
+        </label>{/if}
+      {#if needsSecret}<label>
+          {operation === 'unlock'
             ? 'App passphrase'
             : operation === 'import'
               ? 'Recovery passphrase'
@@ -166,10 +168,10 @@
             autocapitalize="off"
             maxlength="1024"
             disabled={busy}
-          /></label
-        >{/if}
-      {#if newSecret}<label
-          >Confirm {operation === 'export' ? 'recovery' : 'app'} passphrase<input
+          />
+        </label>{/if}
+      {#if newSecret}<label>
+          Confirm {operation === 'export' ? 'recovery' : 'app'} passphrase<input
             type="password"
             bind:value={confirm}
             autocomplete="off"
@@ -177,8 +179,8 @@
             autocapitalize="off"
             maxlength="1024"
             disabled={busy}
-          /></label
-        >{#if confirm !== '' && secret !== confirm}<p role="status">
+          />
+        </label>{#if confirm !== '' && secret !== confirm}<p role="status">
             The passphrases do not match.
           </p>{/if}{/if}
       {#if needsCurrent || needsSecret}<p class="muted small">
@@ -191,8 +193,10 @@
         type="button"
         class="secondary-button"
         disabled={busy}
-        onclick={cancel}>Cancel</button
-      ><button
+        onclick={cancel}
+      >
+        Cancel
+      </button><button
         type="submit"
         class="primary-button"
         disabled={busy ||
@@ -200,7 +204,8 @@
           (needsSecret && !validSecret(secret)) ||
           (operation === 'repair' && !backupRepairAvailable) ||
           (newSecret && secret !== confirm)}
-        >{busy
+      >
+        {busy
           ? 'Please wait…'
           : operation === 'unlock'
             ? 'Unlock and go online'
@@ -212,8 +217,8 @@
                   ? 'Disable passphrase'
                   : operation === 'export'
                     ? 'Choose export location…'
-                    : 'Choose recovery copy…'}</button
-      >
+                    : 'Choose recovery copy…'}
+      </button>
     </div>
   </form>
 </dialog>

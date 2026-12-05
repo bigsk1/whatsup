@@ -822,13 +822,13 @@
   image={attachmentsSelected ? $attachmentsState.image : null}
   onclose={() => attachments.closeImage()}
 />
-<span class="sr-only" role="status" aria-live="polite" aria-atomic="true"
-  >{copyStatus}</span
->
+<span class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+  {copyStatus}
+</span>
 
-<a href="#conversation" class="skip-link" hidden={settingsOpen}
-  >Skip to conversation</a
->
+<a href="#conversation" class="skip-link" hidden={settingsOpen}>
+  Skip to conversation
+</a>
 <div class="app-shell" hidden={settingsOpen}>
   <aside class="contacts-panel" aria-labelledby="contacts-heading">
     <header class="sidebar-brand">
@@ -845,13 +845,14 @@
         title={canStartInvitation
           ? 'Start a conversation'
           : 'Go online to create or join a private invitation'}
-        ><Icon name="plus" /></button
       >
+        <Icon name="plus" />
+      </button>
     </header>
-    <label class="search-box"
-      ><Icon name="search" size="1.1em" /><span class="sr-only"
-        >Filter contacts</span
-      ><input
+    <label class="search-box">
+      <Icon name="search" size="1.1em" /><span class="sr-only">
+        Filter contacts
+      </span><input
         type="search"
         placeholder="Filter contacts"
         bind:value={search}
@@ -859,13 +860,15 @@
       />{#if search}<button
           aria-label="Clear filter"
           class="clear-search"
-          onclick={() => (search = '')}><Icon name="close" size="1em" /></button
-        >{/if}</label
-    >
+          onclick={() => (search = '')}
+        >
+          <Icon name="close" size="1em" />
+        </button>{/if}
+    </label>
     <div class="contacts-list-label">
-      <span>Chats</span><span class="count"
-        >{$contactsState.contacts.length}</span
-      >
+      <span>Chats</span><span class="count">
+        {$contactsState.contacts.length}
+      </span>
     </div>
     <div class="contacts-scroll">
       {#if matchingContacts.length > 0}
@@ -888,11 +891,11 @@
               ? `No contacts match “${search}”.`
               : 'Invite someone you trust. Each chat is private between the two of you.'}
           </p>
-          {#if search}<button class="text-button" onclick={() => (search = '')}
-              >Clear filter</button
-            >{:else}<span class="subtle-pill"
-              ><Icon name="lock" size="1em" /> Invite only</span
-            >{/if}
+          {#if search}<button class="text-button" onclick={() => (search = '')}>
+              Clear filter
+            </button>{:else}<span class="subtle-pill">
+              <Icon name="lock" size="1em" /> Invite only
+            </span>{/if}
         </div>
       {/if}
     </div>
@@ -912,8 +915,10 @@
         class="icon-button"
         aria-label="Open settings"
         title="Settings (Ctrl+,)"
-        onclick={openSettings}><Icon name="settings" /></button
+        onclick={openSettings}
       >
+        <Icon name="settings" />
+      </button>
     </footer>
   </aside>
 
@@ -936,12 +941,11 @@
             {hasContact ? contactName : 'Your conversations, closer'}
           </h2>
           <p class="header-meta">
-            {#if hasContact}<span class="status-pill tone-{headerTone}"
-                ><span class="status-dot"></span><span>{connectionLabel}</span
-                ></span
-              ><span aria-label="Conversation connection path">
-                · {conversation.path}</span
-              >{:else}<span>A private space. A familiar face.</span>{/if}
+            {#if hasContact}<span class="status-pill tone-{headerTone}">
+                <span class="status-dot"></span><span>{connectionLabel}</span>
+              </span><span aria-label="Conversation connection path">
+                · {conversation.path}
+              </span>{:else}<span>A private space. A familiar face.</span>{/if}
           </p>
         </div>
       </div>
@@ -951,10 +955,11 @@
             class="primary-button compact"
             disabled={connecting || pausing || busy}
             onclick={() => void connectConversation()}
-            ><Icon name="plug" size="1.1em" /><span class="label-text"
-              >{connecting ? 'Connecting…' : 'Connect'}</span
-            ></button
           >
+            <Icon name="plug" size="1.1em" /><span class="label-text">
+              {connecting ? 'Connecting…' : 'Connect'}
+            </span>
+          </button>
         {/if}
         {#if hasContact && native && conversation.state !== 'peer-removed' && !conversation.paused}
           <CallButton
@@ -992,8 +997,10 @@
               void contacts.setPaused(
                 conversation.contactID,
                 !conversation.paused,
-              )}><Icon name={conversation.paused ? 'play' : 'pause'} /></button
+              )}
           >
+            <Icon name={conversation.paused ? 'play' : 'pause'} />
+          </button>
         {/if}
         {#if hasContact}
           <button
@@ -1001,15 +1008,19 @@
             aria-label="Clear history…"
             title="Clear history…"
             disabled={busy || $historyState.busy}
-            onclick={() => historyDialog.show()}><Icon name="eraser" /></button
+            onclick={() => historyDialog.show()}
           >
+            <Icon name="eraser" />
+          </button>
           <button
             class="icon-button"
             aria-label="Forget contact…"
             title="Forget contact…"
             disabled={busy}
-            onclick={showForgetContact}><Icon name="forget" /></button
+            onclick={showForgetContact}
           >
+            <Icon name="forget" />
+          </button>
           <span class="divider" aria-hidden="true"></span>
         {/if}
         <button
@@ -1021,18 +1032,19 @@
             ? 'Disconnect and lock local data'
             : 'Unlock local data and reconnect'}
           onclick={storageAction}
-          ><Icon name="power" size="1.1em" /><span class="label-text"
-            >{status.storageState === 'unlocked'
-              ? 'Go offline'
-              : 'Go online'}</span
-          ></button
         >
+          <Icon name="power" size="1.1em" /><span class="label-text">
+            {status.storageState === 'unlocked' ? 'Go offline' : 'Go online'}
+          </span>
+        </button>
         <button
           class="icon-button"
           aria-label="About this build"
           title="About WhatsUp"
-          onclick={() => aboutDialog.showModal()}><Icon name="info" /></button
+          onclick={() => aboutDialog.showModal()}
         >
+          <Icon name="info" />
+        </button>
       </div>
     </header>
 
@@ -1043,12 +1055,16 @@
         {#if native}<button
             class="text-button"
             onclick={() => refresh()}
-            disabled={busy}>Try again</button
-          >{/if}<button
+            disabled={busy}
+          >
+            Try again
+          </button>{/if}<button
           class="icon-button"
           aria-label="Dismiss notice"
-          onclick={() => (notice = '')}><Icon name="close" /></button
+          onclick={() => (notice = '')}
         >
+          <Icon name="close" />
+        </button>
       </div>
     {/if}
 
@@ -1056,14 +1072,19 @@
       <div class="notice" role="alert">
         <Icon name="info" />
         <p>{conversationNotice}</p>
-        <button class="text-button" onclick={() => void contacts.reloadLatest()}
-          >Try again</button
+        <button
+          class="text-button"
+          onclick={() => void contacts.reloadLatest()}
         >
+          Try again
+        </button>
         <button
           class="icon-button"
           aria-label="Dismiss conversation notice"
-          onclick={() => contacts.dismissNotice()}><Icon name="close" /></button
+          onclick={() => contacts.dismissNotice()}
         >
+          <Icon name="close" />
+        </button>
       </div>
     {/if}
 
@@ -1081,8 +1102,9 @@
           disabled={actionRequest === pairing.requestID &&
             actionKind === 'deny'}
           onclick={() => void decidePairing(pairing.requestID, false)}
-          >Discard setup</button
         >
+          Discard setup
+        </button>
       </div>
     {/if}
     {#if pairing.state === 'completed' && !hasContact}
@@ -1096,78 +1118,78 @@
       <section class="message-space" aria-label="Conversation">
         {#if conversation.paused}
           <p class="connection-notice tone-idle" role="status">
-            <Icon name="pause" /><span
-              >This connection is paused. Resume it to send and receive messages
-              and files. Your saved history and files stay available.</span
-            >
+            <Icon name="pause" /><span>
+              This connection is paused. Resume it to send and receive messages
+              and files. Your saved history and files stay available.
+            </span>
           </p>
         {:else if conversation.state === 'peer-removed'}
           <p class="connection-notice tone-danger" role="status">
-            <Icon name="forget" /><span
-              >This contact removed you. Messaging and automatic reconnect have
-              stopped. Your saved history and files stay on this device.</span
-            >
+            <Icon name="forget" /><span>
+              This contact removed you. Messaging and automatic reconnect have
+              stopped. Your saved history and files stay on this device.
+            </span>
           </p>
         {:else if conversation.state === 'identity-changed'}
           <p class="connection-notice tone-danger" role="alert">
-            <Icon name="warning" /><span
-              >Your contact's identity could not be verified. The connection
-              stopped; your saved contact was not changed.</span
-            >
+            <Icon name="warning" /><span>
+              Your contact's identity could not be verified. The connection
+              stopped; your saved contact was not changed.
+            </span>
           </p>
         {:else if conversation.state === 'update-required'}
           <p class="connection-notice tone-danger" role="alert">
-            <Icon name="reload" /><span
-              >Update required: update both devices to the latest WhatsUp
+            <Icon name="reload" /><span>
+              Update required: update both devices to the latest WhatsUp
               version, then choose Connect. Your saved contact and queued
-              messages are retained.</span
-            >
+              messages are retained.
+            </span>
           </p>
         {:else if conversation.state === 'route-unavailable'}
           <p class="connection-notice tone-danger" role="alert">
-            <Icon name="globe" /><span
-              >The approved connection route could not be reached. Check the
+            <Icon name="globe" /><span>
+              The approved connection route could not be reached. Check the
               connection service and choose Connect to retry. Your queued
-              messages and saved contact are retained.</span
-            >
+              messages and saved contact are retained.
+            </span>
           </p>
         {:else if conversation.state === 'authentication-failed'}
           <p class="connection-notice tone-danger" role="alert">
-            <Icon name="key" /><span
-              >The saved contact could not authenticate. Check that both apps
-              use compatible builds and their device clocks are correct. WhatsUp
-              will retry; your saved contact has not been replaced.</span
-            >
+            <Icon name="key" /><span>
+              The saved contact could not authenticate. Check that both apps use
+              compatible builds and their device clocks are correct. WhatsUp
+              will retry; your saved contact has not been replaced.
+            </span>
           </p>
         {:else if conversation.state === 'capacity-reached'}
           <p class="connection-notice tone-danger" role="alert">
-            <Icon name="warning" /><span
-              >This device's local message storage is full. New messages cannot
-              be saved. Existing history and queued messages are retained.</span
-            >
+            <Icon name="warning" /><span>
+              This device's local message storage is full. New messages cannot
+              be saved. Existing history and queued messages are retained.
+            </span>
           </p>
         {:else if conversation.state === 'peer-capacity-reached'}
           <p class="connection-notice tone-danger" role="alert">
-            <Icon name="warning" /><span
-              >Your contact's message storage is full. Automatic retries
-              stopped. Your undelivered messages remain queued on this device;
-              they have not been marked delivered.</span
-            >
+            <Icon name="warning" /><span>
+              Your contact's message storage is full. Automatic retries stopped.
+              Your undelivered messages remain queued on this device; they have
+              not been marked delivered.
+            </span>
           </p>
         {:else if conversation.state === 'connecting'}
           <p class="connection-notice tone-warn" role="status">
-            <Icon name="wifi" /><span
-              >Waiting for their device. Both apps need to be online. Retries
-              slow down after several minutes; Go offline stops them.</span
-            >
+            <Icon name="wifi" /><span>
+              Waiting for their device. Both apps need to be online. Retries
+              slow down after several minutes; Go offline stops them.
+            </span>
           </p>
         {:else if conversation.state !== 'connected'}
           <p class="connection-notice tone-danger" role="status">
-            <Icon name="wifiOff" /><span
-              >{conversation.canSend
+            <Icon name="wifiOff" /><span>
+              {conversation.canSend
                 ? 'You are offline. Messages stay encrypted on this device until your contact reconnects.'
-                : 'Connect to authenticate your saved contact before opening this conversation.'}</span
-            >
+                : 'Connect to authenticate your saved contact before opening this conversation.'}
+            </span>
           </p>
         {/if}
         <div
@@ -1188,8 +1210,9 @@
               class="text-button"
               disabled={$contactsState.loadingPages[conversation.contactID]}
               onclick={() => void contacts.reloadLatest()}
-              >Reload latest messages</button
             >
+              Reload latest messages
+            </button>
           {/if}
           {#if $contactsState.pages[conversation.contactID]?.hasMore}
             <button
@@ -1220,33 +1243,36 @@
                     aria-label="Copy message"
                     title="Copy message text"
                     onclick={() => void copyMessage(message.id, message.text)}
-                    ><Icon name="copy" size="1em" />{copiedMessageID ===
+                  >
+                    <Icon name="copy" size="1em" />{copiedMessageID ===
                     message.id
                       ? 'Copied'
-                      : 'Copy'}</button
-                  >
+                      : 'Copy'}
+                  </button>
                   <button
                     class="text-button"
                     aria-label="Delete local message"
                     disabled={busy || $historyState.busy}
                     onclick={() => historyDialog.show(message.id)}
-                    >Delete locally</button
                   >
-                  <time datetime={message.createdAt}
-                    >{new Date(message.createdAt).toLocaleTimeString([], {
+                    Delete locally
+                  </button>
+                  <time datetime={message.createdAt}>
+                    {new Date(message.createdAt).toLocaleTimeString([], {
                       hour: '2-digit',
                       minute: '2-digit',
-                    })}</time
-                  >
+                    })}
+                  </time>
                   {#if message.direction === 'outgoing'}
                     <span
                       class="delivery-status"
                       class:delivered={message.delivered}
-                      ><Icon
+                    >
+                      <Icon
                         name={message.delivered ? 'checks' : 'check'}
                         size="1.1em"
-                      />{message.delivered ? 'Delivered' : 'Queued'}</span
-                    >
+                      />{message.delivered ? 'Delivered' : 'Queued'}
+                    </span>
                   {/if}
                 </footer>
               </article>
@@ -1280,8 +1306,10 @@
             type="button"
             class="text-button new-message-cue"
             aria-label="Show new messages"
-            onclick={() => void revealLatestMessages()}>New message ↓</button
+            onclick={() => void revealLatestMessages()}
           >
+            New message ↓
+          </button>
         {/if}
         {#if status.attachmentsAvailable}
           {#key conversation.contactID}
@@ -1325,8 +1353,9 @@
     {:else}
       <section class="welcome-space" aria-labelledby="welcome-heading">
         <div class="welcome-logo"><Logo size="100%" /></div>
-        <span class="eyebrow welcome-kicker">Good conversations start here</span
-        >
+        <span class="eyebrow welcome-kicker">
+          Good conversations start here
+        </span>
         <h2 id="welcome-heading">
           Less noise.<br />More <span>connection.</span>
         </h2>
@@ -1340,8 +1369,9 @@
             disabled={!canStartInvitation}
             onclick={() => invitationDialog.show()}
             title="Unlock storage to create or join a private invitation"
-            ><Icon name="plus" /> Start a conversation</button
           >
+            <Icon name="plus" /> Start a conversation
+          </button>
           <p>
             {native && status.storageState === 'unlocked'
               ? 'Create or join a private invitation to approve your contact.'
@@ -1349,10 +1379,13 @@
           </p>
         </div>
         <div class="welcome-details">
-          <span><Icon name="users" size="1em" /> Private one-on-one chats</span
-          ><span><Icon name="lock" size="1em" /> You choose who joins</span
-          ><span><Icon name="image" size="1em" /> Photos, videos and files</span
-          >
+          <span>
+            <Icon name="users" size="1em" /> Private one-on-one chats
+          </span><span>
+            <Icon name="lock" size="1em" /> You choose who joins
+          </span><span>
+            <Icon name="image" size="1em" /> Photos, videos and files
+          </span>
         </div>
       </section>
     {/if}
@@ -1376,8 +1409,9 @@
             busy ||
             $attachmentsState.busy}
           onclick={() => void attachments.pick(false)}
-          ><Icon name="attach" /></button
-        ><textarea
+        >
+          <Icon name="attach" />
+        </button><textarea
           bind:this={composerInput}
           aria-label={hasContact
             ? 'Message'
@@ -1427,8 +1461,10 @@
             sending ||
             busy ||
             !validMessageText(draft)}
-          onclick={() => void queueMessage()}><Icon name="send" /></button
+          onclick={() => void queueMessage()}
         >
+          <Icon name="send" />
+        </button>
       </div>
       <p class="composer-caption">
         {#if hasContact && messageInputAllowed && status.attachmentsAvailable}<Icon
@@ -1447,21 +1483,22 @@
       </p>
     </div>
     <footer class="network-footer">
-      <span class="connection-chip tone-{footerTone}"
-        ><span class="status-dot"></span>{footerLabel}</span
-      ><span
-        ><Icon name={online ? 'unlock' : 'lock'} size="1.1em" />
-        {storageLabel}</span
-      ><button
+      <span class="connection-chip tone-{footerTone}">
+        <span class="status-dot"></span>{footerLabel}
+      </span><span>
+        <Icon name={online ? 'unlock' : 'lock'} size="1.1em" />
+        {storageLabel}
+      </span><button
         type="button"
         class="build-label"
         title="Open WhatsUp on GitHub"
         aria-label="Open WhatsUp on GitHub"
         onclick={() => void openRepository()}
-        >{native
-          ? `v${status.version}`
-          : 'Browser preview · desktop actions unavailable'}</button
       >
+        {native
+          ? `v${status.version}`
+          : 'Browser preview · desktop actions unavailable'}
+      </button>
     </footer>
   </main>
 </div>
@@ -1643,8 +1680,10 @@
     <button
       class="icon-button"
       aria-label="Close about"
-      onclick={() => aboutDialog.close()}><Icon name="close" /></button
+      onclick={() => aboutDialog.close()}
     >
+      <Icon name="close" />
+    </button>
   </div>
   <div class="dialog-body">
     <p>
@@ -1681,13 +1720,17 @@
       onclick={() => {
         aboutDialog.close();
         openSettings();
-      }}><Icon name="palette" /> Personalize your space</button
+      }}
     >
+      <Icon name="palette" /> Personalize your space
+    </button>
   </div>
   <div class="dialog-footer">
     <span class="muted small">v{status.version}</span><button
       class="primary-button compact"
-      onclick={() => aboutDialog.close()}>Got it</button
+      onclick={() => aboutDialog.close()}
     >
+      Got it
+    </button>
   </div>
 </dialog>

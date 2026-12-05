@@ -62,5 +62,7 @@
   aria-label={label}
   title={label}
   disabled={busy || blocked !== ''}
-  onclick={onrequest}><Icon name={video ? 'video' : 'phone'} /></button
+  onclick={onrequest}
 >
+  <Icon name={video ? 'video' : 'phone'} />
+</button>

@@ -129,22 +129,22 @@
     {#if stage === 'form'}
       <fieldset class="invitation-modes">
         <legend class="sr-only">Invitation action</legend>
-        <label
-          ><input
+        <label>
+          <input
             type="radio"
             checked={mode === 'create'}
             onchange={() => flow.setMode('create')}
             value="create"
-          /> Create invitation</label
-        >
-        <label
-          ><input
+          /> Create invitation
+        </label>
+        <label>
+          <input
             type="radio"
             checked={mode === 'join'}
             onchange={() => flow.setMode('join')}
             value="join"
-          /> Paste invitation</label
-        >
+          /> Paste invitation
+        </label>
       </fieldset>
 
       {#if mode === 'create'}
@@ -155,9 +155,9 @@
       {/if}
 
       {#if mode === 'join'}
-        <label class="field-label" for="pasted-invitation"
-          >Private invitation</label
-        >
+        <label class="field-label" for="pasted-invitation">
+          Private invitation
+        </label>
         <textarea
           id="pasted-invitation"
           class="invitation-input"
@@ -174,20 +174,21 @@
           class="secondary-button compact"
           disabled={inspecting || !validInvitationLink(pastedLink.trim())}
           onclick={() => void flow.inspect()}
-          >{inspecting ? 'Reviewing…' : 'Review invitation'}</button
         >
+          {inspecting ? 'Reviewing…' : 'Review invitation'}
+        </button>
         {#if inspection}<p class="service-help" role="status">
             This invitation uses <strong>{inspection.host}</strong>. Allow?
           </p>
-          <output aria-label="Invitation connection service"
-            >{inspection.serviceURL}</output
-          >{/if}
+          <output aria-label="Invitation connection service">
+            {inspection.serviceURL}
+          </output>{/if}
       {/if}
 
       {#if mode === 'create'}
-        <label class="field-label" for="connection-service"
-          >Connection service HTTPS URL</label
-        >
+        <label class="field-label" for="connection-service">
+          Connection service HTTPS URL
+        </label>
         <input
           id="connection-service"
           class="invitation-input"
@@ -208,8 +209,10 @@
           type="button"
           class="secondary-button compact"
           disabled={relayURL.trim() !== ''}
-          onclick={() => flow.usePublicRelay()}>Use Tailcat public relay</button
+          onclick={() => flow.usePublicRelay()}
         >
+          Use Tailcat public relay
+        </button>
         <div class="public-relay-reference">
           <p class="muted small">Tailcat public relay map · best effort</p>
           <div class="public-relay-copy">
@@ -217,8 +220,9 @@
             <button
               class="secondary-button compact"
               onclick={() => void copyRelayURL()}
-              ><Icon name="copy" size="1.1em" /> Copy relay URL</button
             >
+              <Icon name="copy" size="1.1em" /> Copy relay URL
+            </button>
           </div>
           <p class="muted small">
             This public service is rate limited. Its operator sees your IP
@@ -254,9 +258,9 @@
         Send this one-use invitation privately to the person you want to pair
         with. Both of you will still need to approve the identity fingerprints.
       </p>
-      <label class="field-label" for="private-invitation"
-        >Private invitation link</label
-      >
+      <label class="field-label" for="private-invitation">
+        Private invitation link
+      </label>
       <textarea
         id="private-invitation"
         class="invitation-input private-link"

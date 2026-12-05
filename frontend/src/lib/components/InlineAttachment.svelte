@@ -34,14 +34,16 @@
 >
   <p class="media-name" dir="auto"><strong>{item.name}</strong></p>
   {#if isVideo}
-    {#if video}<video src={video} controls playsinline preload="none"
-        ><track kind="captions" /></video
-      >
+    {#if video}<video src={video} controls playsinline preload="none">
+        <track kind="captions" />
+      </video>
     {:else}<button
         class="secondary-button compact"
         disabled={busy}
-        onclick={() => onpreview(item)}><Icon name="play" />Play video</button
-      >{/if}
+        onclick={() => onpreview(item)}
+      >
+        <Icon name="play" />Play video
+      </button>{/if}
     <p class="hint">Linux playback depends on installed GStreamer codecs.</p>
   {:else}
     {#if item.previewURL}<button
@@ -49,32 +51,35 @@
         aria-label="View full image"
         disabled={busy}
         onclick={() => onpreview(item)}
-        ><img src={item.previewURL} alt={item.name} loading="lazy" /></button
-      >{/if}
-    <button class="text-button" disabled={busy} onclick={() => onpreview(item)}
-      >View image</button
-    >
+      >
+        <img src={item.previewURL} alt={item.name} loading="lazy" />
+      </button>{/if}
+    <button class="text-button" disabled={busy} onclick={() => onpreview(item)}>
+      View image
+    </button>
   {/if}
   <div class="media-actions">
-    <button class="text-button" disabled={busy} onclick={() => onsave(item)}
-      >Save…</button
-    >
+    <button class="text-button" disabled={busy} onclick={() => onsave(item)}>
+      Save…
+    </button>
     {#if saved}<button
         class="text-button"
         disabled={busy}
-        onclick={() => onreveal(item)}>Show in folder</button
-      >{/if}
-    <button class="text-button" disabled={busy} onclick={() => ondelete(item)}
-      >Delete attachment…</button
-    >
+        onclick={() => onreveal(item)}
+      >
+        Show in folder
+      </button>{/if}
+    <button class="text-button" disabled={busy} onclick={() => ondelete(item)}>
+      Delete attachment…
+    </button>
   </div>
   <footer>
-    {#if item.recordedAt}<time datetime={item.recordedAt}
-        >{new Date(item.recordedAt).toLocaleTimeString([], {
+    {#if item.recordedAt}<time datetime={item.recordedAt}>
+        {new Date(item.recordedAt).toLocaleTimeString([], {
           hour: '2-digit',
           minute: '2-digit',
-        })}</time
-      >
+        })}
+      </time>
     {:else}<span>Saved attachment</span>{/if}
     <span>{item.direction === 'outgoing' ? 'Sent' : 'Received'}</span>
   </footer>
