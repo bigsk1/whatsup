@@ -45,7 +45,12 @@ async function bundleFixture(t) {
 }
 
 function check(directory) {
-  return spawnSync(python, ['-I', '-B', installer, '--check-bundle', directory], { cwd: root, windowsHide: true, encoding: 'utf8', timeout: 10000 });
+  // Hosted Windows has taken over 10 seconds to finish this fixture under load.
+  const result = spawnSync(python, ['-I', '-B', installer, '--check-bundle', directory], {
+    cwd: root, windowsHide: true, encoding: 'utf8', timeout: 30_000,
+  });
+  assert.ifError(result.error);
+  return result;
 }
 
 test('Linux private installer validates matching app/probe bytes without privileged side effects', options, async (t) => {
