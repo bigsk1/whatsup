@@ -24,6 +24,10 @@
     "symbols": [
       "Reader.Read"
     ],
+    "githubRecord": {
+      "id": "GHSA-8r27-mm5g-38ww",
+      "fingerprintSHA256": "d0505610d69e3e06393f4322ff9effe4d207ffbca2b4252be266c32f59d1e932"
+    },
     "justification": "The entire archive Reader implementation and API are absent from the exact retained writer-only source inventory. nFPM uses NewWriter/Header only. This classification covers only the listed reader symbol; new IDs, aliases, writer symbols or incomplete classifications fail packaging."
   }
 }

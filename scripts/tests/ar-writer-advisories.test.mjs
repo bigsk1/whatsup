@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { arWriterAdvisories, validateArAdvisoryEvidence } from '../lib/ar-writer-advisories.mjs';
+import { arWriterAdvisories, githubRecordFingerprint, validateArAdvisoryEvidence } from '../lib/ar-writer-advisories.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const module = 'github.com/blakesmith/ar';
@@ -38,6 +38,39 @@ test('only the exact classified removed-reader finding can pass the upstream ar 
     (value) => { value.raw.query.vulns[0].details = 'x'.repeat(128 << 10); },
   ]) {
     const value = evidence(); mutate(value);
+    assert.throws(() => validateArAdvisoryEvidence(value, manifest));
+  }
+});
+
+test('the exact reviewed GitHub duplicate can accompany the canonical Go reader advisory', async () => {
+  const manifest = await policy();
+  const github = {
+    id: manifest.removedAdvisory.githubRecord.id,
+    summary: 'Synthetic duplicate reader advisory',
+    details: 'The reader is the only affected code.',
+    published: '2026-12-01T01:27:06Z',
+    database_specific: { github_reviewed: true },
+    affected: [{ package: { ecosystem: 'Go', name: module } }],
+    references: [{ type: 'WEB', url: 'https://example.test/reader-finding' }],
+  };
+  manifest.removedAdvisory.githubRecord.fingerprintSHA256 = githubRecordFingerprint(github);
+  const both = evidence();
+  both.raw.query.vulns.push(github);
+  both.ids = [id, github.id].sort();
+  assert.equal(validateArAdvisoryEvidence(both, manifest), true);
+
+  for (const mutate of [
+    (value, item) => { item.details = 'The writer is also affected.'; },
+    (value, item) => { item.affected[0].package.name = 'example.test/other'; },
+    (value, item) => { item.affected[0].ecosystem_specific = { imports: [{ path: module, symbols: ['Writer.Write'] }] }; },
+    (value, item) => { item.aliases = ['GHSA-unknown']; },
+    (value, item) => { item.withdrawn = '2026-12-02T00:00:00Z'; },
+    (value, item) => { item.database_specific.github_reviewed = false; },
+    (value, item) => { value.raw.query.vulns.push(item); },
+    (value, item) => { value.raw.official = item; },
+  ]) {
+    const value = structuredClone(both);
+    mutate(value, value.raw.query.vulns[1]);
     assert.throws(() => validateArAdvisoryEvidence(value, manifest));
   }
 });

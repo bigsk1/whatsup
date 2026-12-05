@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import { verifyArWriterSubset } from './packaging-tools.mjs';
 
 const moduleName = 'github.com/blakesmith/ar';
 const upstreamVersion = 'v0.0.0-20190502131153-809d4375e1fb';
 const knownID = 'GO-2026-6905';
+const githubID = 'GHSA-8r27-mm5g-38ww';
 const officialSource = `https://vuln.go.dev/ID/${knownID}.json`;
 const fail = () => { throw new Error('The retained ar writer has an unknown, changed or unclassified upstream advisory'); };
 
@@ -10,11 +12,32 @@ function checkedPolicy(manifest) {
   const policy = manifest?.removedAdvisory;
   if (manifest?.module !== moduleName || manifest?.upstreamVersion !== upstreamVersion
       || policy?.id !== knownID || policy.officialSource !== officialSource || policy.package !== moduleName
-      || JSON.stringify(policy.symbols) !== JSON.stringify(['Reader.Read']) || JSON.stringify(policy.aliases) !== '[]') fail();
+      || JSON.stringify(policy.symbols) !== JSON.stringify(['Reader.Read']) || JSON.stringify(policy.aliases) !== '[]'
+      || policy.githubRecord?.id !== githubID || !/^[0-9a-f]{64}$/.test(policy.githubRecord.fingerprintSHA256)) fail();
   return policy;
 }
 
+// The reviewed GitHub record describes the same issue as the Go record but
+// publishes no symbols. Pin its affected range and reviewed description rather
+// than classifying every GitHub finding for this package as reader-only.
+export function githubRecordFingerprint(item) {
+  const fields = [
+    item.id, item.summary, item.details, item.published, item.withdrawn ?? null,
+    item.aliases ?? [], item.affected, item.references, item.database_specific?.github_reviewed,
+  ];
+  const canonical = JSON.stringify(fields, (_key, value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.keys(value).sort().map((name) => [name, value[name]]));
+  });
+  return createHash('sha256').update(canonical).digest('hex');
+}
+
 function classify(item, policy) {
+  if (item?.id === policy.githubRecord.id) {
+    if (item.withdrawn || item.database_specific?.github_reviewed !== true
+        || githubRecordFingerprint(item) !== policy.githubRecord.fingerprintSHA256) fail();
+    return;
+  }
   if (!item || item.id !== policy.id || item.withdrawn || JSON.stringify(item.aliases ?? []) !== JSON.stringify(policy.aliases)
       || item.database_specific?.review_status !== 'REVIEWED' || !Array.isArray(item.affected) || item.affected.length !== 1) fail();
   const affected = item.affected[0];
@@ -32,6 +55,7 @@ export function validateArAdvisoryEvidence(evidence, manifest) {
       || Object.keys(evidence.raw.query).some((key) => key !== 'vulns')
       || evidence.raw.query.error || (evidence.raw.query.vulns !== undefined && !Array.isArray(evidence.raw.query.vulns))
       || (evidence.raw.query.vulns?.length ?? 0) > 256) fail();
+  if (evidence.raw.official?.id !== policy.id) fail();
   classify(evidence.raw.official, policy);
   const ids = [];
   for (const item of evidence.raw.query.vulns ?? []) {
