@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"whatsup/internal/identity"
+	"whatsup/internal/keyexchange/keyexchangetest"
 	"whatsup/internal/pairing"
 	"whatsup/internal/sessionauth"
 	"whatsup/internal/storage"
@@ -91,9 +92,7 @@ func TestRealProtocol2TLSStopsManagerWithUpdateNoticeAndRetainsOutbox(t *testing
 			if err := current.app.ApproveCommittedConversation(record, identifiedFixtureContact{contact, id}); err != nil {
 				t.Fatal(err)
 			}
-			left, right := net.Pipe()
-			defer left.Close()
-			defer right.Close()
+			left, right := keyexchangetest.SocketPair(t)
 			var profiles, dials atomic.Int32
 			listener := &changedPeerListener{raw: left}
 			m, err := NewContact(current.local, current.app, id, ContactOptions{Factories: Factories{

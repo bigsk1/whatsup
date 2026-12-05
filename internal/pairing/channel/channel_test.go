@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"whatsup/internal/identity"
+	"whatsup/internal/keyexchange"
 )
 
 func device(t *testing.T) *identity.Identity {
@@ -346,7 +347,7 @@ func TestPairingCertificatesPermitOnlyBoundedClockSkew(t *testing.T) {
 			t.Fatal(err)
 		}
 		config := tlsConfig(certificate, candidate.PublicKey(), owner.PublicKey(), id)
-		state := tls.ConnectionState{Version: tls.VersionTLS13, NegotiatedProtocol: config.NextProtos[0], PeerCertificates: []*x509.Certificate{parsed}}
+		state := tls.ConnectionState{Version: tls.VersionTLS13, CurveID: keyexchange.Required, NegotiatedProtocol: config.NextProtos[0], PeerCertificates: []*x509.Certificate{parsed}}
 		if _, err := verifyPeer(state, owner.PublicKey(), candidate.PublicKey(), id, now); err != nil {
 			t.Fatalf("bounded VM clock drift rejected pinned identity: %v", err)
 		}

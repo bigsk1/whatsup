@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"whatsup/internal/identity"
+	"whatsup/internal/keyexchange"
 )
 
 const (
@@ -362,7 +363,8 @@ func tlsConfig(certificate tls.Certificate, local, expected identity.PublicKey, 
 	alpn := invitationProtocol(invitationID, binding...)
 	return &tls.Config{
 		MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13,
-		Certificates: []tls.Certificate{certificate}, NextProtos: []string{alpn},
+		CurvePreferences: keyexchange.Groups(),
+		Certificates:     []tls.Certificate{certificate}, NextProtos: []string{alpn},
 		ClientAuth: tls.RequireAnyClientCert, SessionTicketsDisabled: true,
 		// The invitation pins an identity key, not a CA or DNS hostname. This
 		// replaces PKI/hostname verification with mandatory exact-key/profile
@@ -378,7 +380,7 @@ func tlsConfig(certificate tls.Certificate, local, expected identity.PublicKey, 
 func verifyPeer(state tls.ConnectionState, local, expected identity.PublicKey, invitationID [16]byte, now time.Time, binding ...[32]byte) (identity.PublicKey, error) {
 	var peer identity.PublicKey
 	alpn := invitationProtocol(invitationID, binding...)
-	if state.Version != tls.VersionTLS13 || state.DidResume || state.NegotiatedProtocol != alpn || len(state.PeerCertificates) != 1 {
+	if state.Version != tls.VersionTLS13 || !keyexchange.Negotiated(state) || state.DidResume || state.NegotiatedProtocol != alpn || len(state.PeerCertificates) != 1 {
 		return peer, ErrHandshake
 	}
 	certificate := state.PeerCertificates[0]

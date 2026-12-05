@@ -7,12 +7,12 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"io"
-	"net"
 	"sync"
 	"testing"
 	"time"
 
 	"whatsup/internal/chat"
+	"whatsup/internal/keyexchange/keyexchangetest"
 	legacy "whatsup/internal/messaging/testdata/legacyv4/sessionauth"
 	legacytransfer "whatsup/internal/messaging/testdata/legacyv4/transfer"
 	"whatsup/internal/sessionauth"
@@ -64,7 +64,7 @@ func TestCancelAndClearAgainstActual0011TLSDoNotSendUnsupportedWithdrawal(t *tes
 				if err != nil {
 					t.Fatal(err)
 				}
-				left, right := net.Pipe()
+				left, right := keyexchangetest.SocketPair(t)
 				ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 				t.Cleanup(cancel)
 				done := make(chan error, 1)
@@ -282,7 +282,7 @@ func TestNewReceiverAndOldSenderKeepTextAndDurableCancellationAcrossReconnect(t 
 					}
 					if connection == 0 && !clear && !sawDecline {
 						// Text has scheduler priority over the already queued decline.
-						// Keep reading so net.Pipe's writer can finish that control and
+						// Keep reading so the writer can finish that control and
 						// process the text ACK rather than manufacturing a peer stall.
 						var kind [1]byte
 						if _, err := io.ReadFull(peer, kind[:]); err != nil || kind[0] != transferPacket {
@@ -321,7 +321,7 @@ func openLegacyAttachmentSession(t *testing.T, m *Manager, old *registryPeer, cu
 	if err != nil {
 		t.Fatal(err)
 	}
-	left, right := net.Pipe()
+	left, right := keyexchangetest.SocketPair(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	done := make(chan error, 1)
 	go func() { done <- m.session(left) }()

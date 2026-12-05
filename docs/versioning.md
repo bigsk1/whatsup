@@ -1,6 +1,6 @@
 # Versions and compatibility
 
-WhatsUp's current version is **0.2.1**. A version
+WhatsUp's current version is **0.2.2**. A version
 identifies an application revision; it does not certify security, completeness
 or release approval.
 
@@ -29,6 +29,10 @@ for permanent attachment cancellation: an older build can retain its own
 unfinished transfer until cleared locally. Acknowledged cancellation requires
 0.0.13 or later on both devices; 0.0.11 and 0.0.12 have no durable cancellation
 receipt, so a pending cancellation can remain across reconnects with those peers.
+
+Pairing and saved-contact sessions in 0.2.2 require TLS 1.3 with P-384 and
+ML-KEM-1024 (`SecP384r1MLKEM1024`). Standard 0.2.1 builds support this group
+and can still connect to 0.2.2.
 
 An application version is separate from the format of local encrypted data and
 the network protocol. A newer version may upgrade local data. An older executable

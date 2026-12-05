@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 (unsigned)
+
+- Pairing and saved-contact connections now require TLS 1.3 with P-384 and
+  ML-KEM-1024. Connections that cannot negotiate this hybrid are rejected.
+  Standard 0.2.1 builds support the required group and can still connect.
+- Updated Svelte and the tools used to build and test WhatsUp.
+
 ## 0.2.1 (unsigned)
 
 - Mute now takes effect the moment you press it. Before, WhatsUp kept sending

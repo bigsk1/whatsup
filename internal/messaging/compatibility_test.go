@@ -6,10 +6,10 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
-	"net"
 	"testing"
 	"time"
 
+	"whatsup/internal/keyexchange/keyexchangetest"
 	legacychat "whatsup/internal/messaging/testdata/legacyv3/chat"
 	legacyv3 "whatsup/internal/messaging/testdata/legacyv3/sessionauth"
 	"whatsup/internal/sessionauth"
@@ -37,7 +37,7 @@ func historicalConnection(t *testing.T, currentServer bool) (*Manager, *legacyv3
 	if err != nil {
 		t.Fatal(err)
 	}
-	left, right := net.Pipe()
+	left, right := keyexchangetest.SocketPair(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	done, finished := make(chan error, 1), make(chan struct{})
 	go func() { defer close(finished); done <- manager.session(left) }()

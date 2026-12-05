@@ -9,7 +9,7 @@ conversation is between exactly two devices; there are no group chats.
 
 ![The Appearance page in Settings](docs/images/appearance-settings.png)
 
-> Current version: **0.2.1**. The Windows installer is not code-signed and
+> Current version: **0.2.2**. The Windows installer is not code-signed and
 > updates are installed by hand. The [security information](SECURITY.md)
 > describes the design in detail, including its current limits.
 
@@ -29,6 +29,22 @@ conversation is between exactly two devices; there are no group chats.
 - **Open source.** Every release is built in the open with checksums, a
   dependency list and a build attestation you can verify.
 
+### Encryption and post-quantum protection
+
+Someone who records your traffic today may try to decrypt it years from now
+with better attacks or a quantum computer. WhatsUp agrees on session keys with a
+hybrid key exchange that pairs a classical algorithm with a post-quantum one,
+so a recording stays unreadable unless both are broken.
+
+| What                    | How it is protected                                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Session keys            | TLS 1.3 with the `SecP384r1MLKEM1024` hybrid: P-384 plus ML-KEM-1024, the NIST post-quantum standard        |
+| Tunnel                  | WireGuard (ChaCha20-Poly1305) with a random 256-bit pre-shared key for each contact                         |
+| Messages and files      | Carried inside both layers above, authenticated against the identity you approved                           |
+| Voice and video         | AES-256-GCM with fresh keys for every call, derived from the session                                        |
+| History on your device  | XChaCha20-Poly1305 and AES-256-GCM with 256-bit keys; an optional passphrase is stretched with Argon2id     |
+| Device identity         | Ed25519 signatures                                                                                          |
+
 ## Getting started
 
 Install WhatsUp on both computers, pair once, then start chatting. Use the same
@@ -37,7 +53,7 @@ repository's Releases page.
 
 ### Windows
 
-Run `WhatsUp-0.2.1-windows-x64-setup.exe`. It installs for your Windows account
+Run `WhatsUp-0.2.2-windows-x64-setup.exe`. It installs for your Windows account
 without changing your existing identity, contacts or history. Quit WhatsUp from
 its tray before upgrading. Windows 10 or later on x64 is required, along with
 Microsoft's [WebView2 Evergreen Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
@@ -53,7 +69,7 @@ Do not disable SmartScreen globally. A managed computer may block unsigned apps.
 On Ubuntu 24.04 x64, install the downloaded package in a terminal:
 
 ```bash
-sudo apt install ./whatsup_0.2.1_amd64.deb
+sudo apt install ./whatsup_0.2.2_amd64.deb
 ```
 
 The package installs the launcher, runtime dependencies and the scoped AppArmor
@@ -71,7 +87,7 @@ For installation on Arch Linux or Omarchy, follow the
 Each release includes `SHA256SUMS` and a dependency SBOM. On Windows:
 
 ```powershell
-Get-FileHash .\WhatsUp-0.2.1-windows-x64-setup.exe -Algorithm SHA256
+Get-FileHash .\WhatsUp-0.2.2-windows-x64-setup.exe -Algorithm SHA256
 ```
 
 Compare the entire hash with that file's line in `SHA256SUMS`. On Ubuntu, with
@@ -86,8 +102,8 @@ Releases are built by GitHub release CI. Verify a package's build attestation
 with GitHub CLI:
 
 ```text
-gh attestation verify WhatsUp-0.2.1-windows-x64-setup.exe --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
-gh attestation verify whatsup_0.2.1_amd64.deb --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
+gh attestation verify WhatsUp-0.2.2-windows-x64-setup.exe --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
+gh attestation verify whatsup_0.2.2_amd64.deb --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
 ```
 
 An attestation links a package to its source and workflow. It is not Windows

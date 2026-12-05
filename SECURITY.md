@@ -1,6 +1,6 @@
 # Security information
 
-WhatsUp 0.2.1 is distributed unsigned. It has not undergone an independent
+WhatsUp 0.2.2 is distributed unsigned. It has not undergone an independent
 security audit or certification; weigh that before relying on it for sensitive
 communication.
 
@@ -20,6 +20,16 @@ Changed identities stop reconnection. Reconnect requires no repeated manual
 fingerprint approval. Current and previous messaging protocols exchange text;
 older incompatible authenticated peers get an update notice. This is not an
 unlimited compatibility promise.
+
+Starting in 0.2.2, pairing and saved-contact TLS sessions must negotiate
+`SecP384r1MLKEM1024`, which combines P-384 with ML-KEM-1024. The hybrid protects
+session keys from passive recording while either part remains secure. Standard
+0.2.1 builds support the required group and can connect to 0.2.2. Earlier builds
+used Go's default groups, which also allowed classical-only key exchange. Identity
+signatures remain Ed25519 only and are not post-quantum. Neither is the
+Curve25519 key agreement of the WireGuard layer, which relies on its random
+pre-shared key instead. Addresses and timing visible to the network or to a
+relay have no post-quantum protection.
 
 Automatic mode prefers direct connectivity and permits explicitly accepted
 encrypted relay fallback. A relay sees IP addresses and availability and may

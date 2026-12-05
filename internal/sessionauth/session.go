@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"whatsup/internal/identity"
+	"whatsup/internal/keyexchange"
 )
 
 const (
@@ -212,7 +213,8 @@ func authenticate(ctx context.Context, raw net.Conn, options Options, associatio
 	var identityRejected atomic.Bool
 	config := &tls.Config{
 		MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13,
-		Certificates: []tls.Certificate{certificate}, NextProtos: nextProtos,
+		CurvePreferences: keyexchange.Groups(),
+		Certificates:     []tls.Certificate{certificate}, NextProtos: nextProtos,
 		ClientAuth: tls.RequireAnyClientCert, SessionTicketsDisabled: true,
 		// A saved contact pins an identity, not a DNS name. No connection is
 		// accepted without the exact-key and certificate checks below.
@@ -267,7 +269,7 @@ func authenticate(ctx context.Context, raw net.Conn, options Options, associatio
 }
 
 func verifyPeer(state tls.ConnectionState, expected identity.PublicKey, alpn string, now time.Time) error {
-	if state.Version != tls.VersionTLS13 || state.DidResume || state.NegotiatedProtocol != alpn || len(state.PeerCertificates) != 1 {
+	if state.Version != tls.VersionTLS13 || !keyexchange.Negotiated(state) || state.DidResume || state.NegotiatedProtocol != alpn || len(state.PeerCertificates) != 1 {
 		return ErrAuthentication
 	}
 	c := state.PeerCertificates[0]
@@ -384,7 +386,7 @@ func (s *Session) ExportCallKeyMaterial(context []byte, length int) ([]byte, err
 		return nil, ErrAuthentication
 	}
 	state := s.state.tls.ConnectionState()
-	if !state.HandshakeComplete || state.Version != tls.VersionTLS13 || state.DidResume {
+	if !state.HandshakeComplete || state.Version != tls.VersionTLS13 || !keyexchange.Negotiated(state) || state.DidResume {
 		return nil, ErrAuthentication
 	}
 	material, err := state.ExportKeyingMaterial(callExporterLabel, key[:], length)

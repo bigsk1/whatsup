@@ -19,7 +19,7 @@ import (
 	"whatsup/internal/storage"
 )
 
-const Version = "0.2.1"
+const Version = "0.2.2"
 
 type Status struct {
 	Version              string `json:"version"`

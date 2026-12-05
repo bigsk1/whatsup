@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"whatsup/internal/identity"
+	"whatsup/internal/keyexchange/keyexchangetest"
 )
 
 func connectCandidates(t *testing.T, a, b Options, associations [][32]byte) (result, result) {
@@ -116,8 +117,7 @@ func TestCandidateListenerKeepsPreviousWireCapabilitiesOnSecondAssociation(t *te
 	b.Association = associations[1]
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	left, right := net.Pipe()
-	defer right.Close()
+	left, right := keyexchangetest.SocketPair(t)
 	done := make(chan result, 1)
 	go func() { s, e := AuthenticateCandidates(ctx, left, a, associations); done <- result{s, e} }()
 	cert, err := newCertificate(b.Local, time.Now(), time.Now().Add(MaxLifetime))

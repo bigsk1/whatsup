@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"whatsup/internal/identity"
+	"whatsup/internal/keyexchange"
+	"whatsup/internal/keyexchange/keyexchangetest"
 )
 
 type result struct {
@@ -243,8 +245,7 @@ func TestPreviousProtocolGrantsOnlyNegotiatedCapabilitiesAfterPinnedTLSCompletes
 					VerifyConnection: func(state tls.ConnectionState) error {
 						return verifyPeer(state, previous.Peer, state.NegotiatedProtocol, time.Now())
 					}}
-				left, right := net.Pipe()
-				t.Cleanup(func() { _ = left.Close(); _ = right.Close() })
+				left, right := keyexchangetest.SocketPair(t)
 				ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 				defer cancel()
 				done := make(chan result, 1)
@@ -301,8 +302,7 @@ func TestPreviousProtocolGrantsOnlyNegotiatedCapabilitiesAfterPinnedTLSCompletes
 // the production verifier and diagnostic classification.
 func rawProtocolPeer(t *testing.T, current Options, associations [][32]byte, config *tls.Config) (result, *tls.Conn, error) {
 	t.Helper()
-	left, right := net.Pipe()
-	t.Cleanup(func() { _ = left.Close(); _ = right.Close() })
+	left, right := keyexchangetest.SocketPair(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	t.Cleanup(cancel)
 	_ = right.SetDeadline(time.Now().Add(2 * time.Second))
@@ -558,11 +558,11 @@ func TestPeerCertificateProfileAndResumptionFailClosed(t *testing.T) {
 		t.Fatal(err)
 	}
 	alpn := protocol + "." + a.ContactID + "." + base64.RawURLEncoding.EncodeToString(a.Association[:])
-	base := tls.ConnectionState{Version: tls.VersionTLS13, NegotiatedProtocol: alpn, PeerCertificates: []*x509.Certificate{parsed}}
+	base := tls.ConnectionState{Version: tls.VersionTLS13, CurveID: keyexchange.Required, NegotiatedProtocol: alpn, PeerCertificates: []*x509.Certificate{parsed}}
 	if verifyPeer(base, a.Peer, alpn, time.Now()) != nil {
 		t.Fatal("valid exact identity profile rejected")
 	}
-	for _, kind := range []string{"resumed", "expired", "not-yet-valid", "chain", "wrong-usage", "wrong-alpn"} {
+	for _, kind := range []string{"resumed", "classical-key-exchange", "other-hybrid-key-exchange", "expired", "not-yet-valid", "chain", "wrong-usage", "wrong-alpn"} {
 		t.Run(kind, func(t *testing.T) {
 			state := base
 			copyCert := *parsed
@@ -570,6 +570,10 @@ func TestPeerCertificateProfileAndResumptionFailClosed(t *testing.T) {
 			switch kind {
 			case "resumed":
 				state.DidResume = true
+			case "classical-key-exchange":
+				state.CurveID = tls.X25519
+			case "other-hybrid-key-exchange":
+				state.CurveID = tls.X25519MLKEM768
 			case "expired":
 				copyCert.NotAfter = time.Now().Add(-MaxClockSkew - time.Second)
 			case "not-yet-valid":
@@ -601,7 +605,7 @@ func TestCertificateClockSkewDoesNotChangeIdentityClassification(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		state := tls.ConnectionState{Version: tls.VersionTLS13, NegotiatedProtocol: alpn, PeerCertificates: []*x509.Certificate{parsed}}
+		state := tls.ConnectionState{Version: tls.VersionTLS13, CurveID: keyexchange.Required, NegotiatedProtocol: alpn, PeerCertificates: []*x509.Certificate{parsed}}
 		if err := verifyPeer(state, a.Peer, alpn, now); err != nil {
 			t.Fatalf("ordinary clock skew rejected: %v", err)
 		}
@@ -635,8 +639,7 @@ func TestRealHandshakeDistinguishesChangedIdentityFromInvalidCertificate(t *test
 			if err != nil {
 				t.Fatal(err)
 			}
-			left, right := net.Pipe()
-			t.Cleanup(func() { _ = left.Close(); _ = right.Close() })
+			left, right := keyexchangetest.SocketPair(t)
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 			defer cancel()
 			done := make(chan result, 1)
