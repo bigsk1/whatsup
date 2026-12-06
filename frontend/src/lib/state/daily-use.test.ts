@@ -62,6 +62,7 @@ describe('local app preferences', () => {
       callRingMuted: false,
       videoCalls: false,
       directTrafficOnly: false,
+      updateCheck: false,
     });
     // A preference object from before call settings existed is incomplete.
     const { voiceCalls: _voiceCalls, ...withoutCalls } = defaultAppPreferences;
@@ -69,6 +70,9 @@ describe('local app preferences', () => {
     const { directTrafficOnly: _directTrafficOnly, ...withoutDirectTraffic } =
       defaultAppPreferences;
     expect(() => validateAppPreferences(withoutDirectTraffic)).toThrow();
+    const { updateCheck: _updateCheck, ...withoutUpdateCheck } =
+      defaultAppPreferences;
+    expect(() => validateAppPreferences(withoutUpdateCheck)).toThrow();
     expect(() =>
       validateAppPreferences({ ...defaultAppPreferences, endpoint: 'hidden' }),
     ).toThrow();

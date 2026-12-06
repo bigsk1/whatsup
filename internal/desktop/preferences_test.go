@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -19,12 +20,14 @@ import (
 )
 
 type preferenceTestKeys struct {
-	mu    sync.Mutex
-	value string
-	fail  bool
+	mu       sync.Mutex
+	value    string
+	fail     bool
+	getCalls atomic.Int32
 }
 
 func (k *preferenceTestKeys) Get() (string, error) {
+	k.getCalls.Add(1)
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	if k.fail {
@@ -78,8 +81,9 @@ func TestAppPreferenceDefaultsAndPrivateNoticeStayAvailableWhileLocked(t *testin
 		t.Fatal(err)
 	}
 	var fields map[string]any
-	// Five original settings, three call settings, and the transport policy.
-	if json.Unmarshal(wire, &fields) != nil || len(fields) != 9 || fields["trayNoticeSeen"] != nil || fields["directTrafficOnly"] != false {
+	// Five original settings, three call settings, the transport policy and
+	// the update check.
+	if json.Unmarshal(wire, &fields) != nil || len(fields) != 10 || fields["trayNoticeSeen"] != nil || fields["directTrafficOnly"] != false || fields["updateCheck"] != false {
 		t.Fatal("preference DTO exposed non-public internal fields")
 	}
 	if fields["voiceCalls"] != false || fields["callRingMuted"] != false || fields["videoCalls"] != false {

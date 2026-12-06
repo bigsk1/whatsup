@@ -1,6 +1,6 @@
 version: '3'
 
-# Preview metadata: MIT, copyright bigsk1. Authenticode is not configured.
+# Build metadata: MIT, copyright bigsk1.
 # Regenerating upstream build assets would overwrite reviewed recipes; review
 # that as a deliberate source change.
 info:
@@ -9,8 +9,7 @@ info:
   productIdentifier: local.whatsup.desktop
   description: Private one-to-one desktop messenger
   copyright: Copyright (c) 2026 bigsk1
-  comments: Not code-signed
-  version: 0.2.4
+  version: 0.2.5
 
 dev_mode:
   root_path: .

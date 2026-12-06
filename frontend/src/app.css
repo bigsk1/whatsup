@@ -843,6 +843,26 @@ kbd {
   color: var(--muted);
   font-size: 0.8rem;
 }
+.update-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0.6rem 0.4rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--raised);
+  color: var(--text);
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+.update-notice:hover {
+  border-color: var(--accent);
+}
+.update-notice span {
+  overflow-wrap: anywhere;
+}
 .device-footer {
   display: flex;
   align-items: center;

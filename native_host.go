@@ -18,6 +18,7 @@ import (
 	"whatsup/internal/messaging"
 	"whatsup/internal/notify"
 	"whatsup/internal/preferences"
+	"whatsup/internal/updatecheck"
 )
 
 const nativeStorageChangedEvent = "whatsup:storage-changed"
@@ -91,6 +92,9 @@ type nativeHost struct {
 	deliver           func(context.Context, messaging.Incoming) error
 	drag              *nativeDragPublisher
 	dragSink          func(NativeFileDragHint)
+	updatesOnce       sync.Once
+	updatesWake       chan struct{}
+	updateSink        func(NativeUpdateNotice)
 }
 
 func newNativeTasks(record func(diagnostics.Event)) *nativeHost {
@@ -99,7 +103,8 @@ func newNativeTasks(record func(diagnostics.Event)) *nativeHost {
 	}
 	life, cancel := context.WithCancel(context.Background())
 	h := &nativeHost{record: record, life: life, cancel: cancel,
-		incoming: make(chan messaging.Incoming, 64), incomingDone: make(chan struct{})}
+		incoming: make(chan messaging.Incoming, 64), incomingDone: make(chan struct{}),
+		updatesWake: make(chan struct{}, 1)}
 	h.closeToTray.Store(preferences.Defaults().CloseToTray)
 	h.drag = newNativeDragPublisher(life, func(hint NativeFileDragHint) {
 		if h.dragSink != nil {
@@ -127,6 +132,7 @@ func newNativeHost(app *application.App, backend *desktop.Service, record func(d
 	h.visibilitySink = func(eligible bool) { app.Event.Emit(nativeWindowVisibleEvent, eligible) }
 	h.activationSink = func(hint NativeNotificationHint) { app.Event.Emit(nativeNotificationActivateEvent, hint) }
 	h.dragSink = func(hint NativeFileDragHint) { app.Event.Emit(nativeFileDragEvent, hint) }
+	h.updateSink = func(notice NativeUpdateNotice) { app.Event.Emit(nativeUpdateChangedEvent, notice) }
 	h.unlock, h.lock = backend.UnlockStorage, backend.LockStorage
 	h.emitStorage = func(state string) {
 		if state != "unlocked" {
@@ -404,6 +410,7 @@ func (h *nativeHost) notice(noTray bool) {
 
 func (h *nativeHost) preferencesChanged(values desktop.AppPreferences) {
 	h.closeToTray.Store(values.CloseToTray)
+	h.wakeUpdates()
 }
 
 func (h *nativeHost) setStartAtLogin(enabled bool) error {
@@ -598,6 +605,7 @@ func (n *nativeLifecycle) ServiceStartup(ctx context.Context, _ application.Serv
 		return errors.New("Native app integration is unavailable")
 	}
 	context.AfterFunc(ctx, h.stopTasks)
+	h.startUpdates(updatecheck.Latest)
 	values, err := h.backend.GetAppPreferences()
 	if err != nil {
 		// Unreadable preferences must not prevent explicit recovery, and must

@@ -29,7 +29,7 @@ ManifestDPIAware true
 SetCompressor /SOLID lzma
 VIProductVersion "${APP_VERSION}.0"
 VIAddVersionKey "ProductName" "WhatsUp"
-VIAddVersionKey "FileDescription" "WhatsUp installer (not code-signed)"
+VIAddVersionKey "FileDescription" "WhatsUp installer"
 VIAddVersionKey "FileVersion" "${APP_VERSION}"
 VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 bigsk1"
 !define MUI_ICON "..\icon.ico"

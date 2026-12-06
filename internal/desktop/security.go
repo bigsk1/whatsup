@@ -204,6 +204,7 @@ func (s *Service) quiesceSecurityLocked(op *securityOperation, closeVault bool) 
 		return errSecurity
 	}
 	op.quiesced = true
+	s.cancelUpdateLocked()
 	s.stopAttachmentsLocked()
 	if s.messages != nil {
 		s.messages.Close()
@@ -246,7 +247,7 @@ func (s *Service) resumeSecurityLocked(op *securityOperation) error {
 	}
 	s.messages, s.pairing, s.invitations = messages, pairing, invitations
 	s.fingerprint = local.PublicKey().Fingerprint()
-	s.state = "unlocked"
+	s.setStorageOnlineLocked()
 	s.startAttachmentsLocked()
 	if s.runtimeOptions.AutoConnect {
 		if contacts, e := messages.Contacts(); e == nil {

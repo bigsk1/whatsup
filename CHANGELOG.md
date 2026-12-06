@@ -1,11 +1,21 @@
 # Changelog
 
-## 0.2.4 (unsigned)
+## 0.2.5
+
+- New **Check for new versions** setting under **Settings → App behavior**,
+  off by default. When on, WhatsUp asks GitHub once a day whether a newer
+  release is out and shows a notice that opens the release page. It never
+  downloads or installs anything, and asks nothing while you are offline.
+- Release titles, changelog headings, the installer's file properties and the
+  About window no longer repeat that packages are not code-signed. The status
+  is stated once in the install steps and once in the security information.
+
+## 0.2.4
 
 - Fixed a **Direct traffic only** reconnect stall when one device went offline
   and came back while its contact stayed online.
 
-## 0.2.3 (unsigned)
+## 0.2.3
 
 - New **Direct traffic only** setting under **Settings → App behavior**.
   Enable it on both devices to block message, file and call traffic over DERP
@@ -16,14 +26,14 @@
 - A call status refresh waits for the native capture update before reporting
   that the other person hung up.
 
-## 0.2.2 (unsigned)
+## 0.2.2
 
 - Pairing and saved-contact connections now require TLS 1.3 with P-384 and
   ML-KEM-1024. Connections that cannot negotiate this hybrid are rejected.
   Standard 0.2.1 builds support the required group and can still connect.
 - Updated Svelte and the tools used to build and test WhatsUp.
 
-## 0.2.1 (unsigned)
+## 0.2.1
 
 - Mute now takes effect the moment you press it. Before, WhatsUp kept sending
   your audio until the other device had been told, so a slow or failed
@@ -36,7 +46,7 @@
 - The temporary build-tooling exception for the picomatch advisory is removed.
   GitHub withdrew that advisory; dependency scans now accept no exceptions.
 
-## 0.2.0 (unsigned)
+## 0.2.0
 
 - Voice calls between two connected contacts. Calls are off until you turn on
   **Allow voice calls** under **Settings → App behavior**. Place a call from the
@@ -75,7 +85,7 @@
   `StartupWMClass=io.github.bigsk1.whatsup`.
 - The sidebar tagline is now **Private & encrypted**.
 
-## 0.1.2 (unsigned preview)
+## 0.1.2 (preview)
 
 - Pause and resume one contact’s connection while other conversations stay
   online. The pause survives restarts, and saved history and queued messages
@@ -85,7 +95,7 @@
   contacts by name or fingerprint.
 - Conversation controls use compact icons to leave more room for contact names.
 
-## 0.1.1 (unsigned preview)
+## 0.1.1 (preview)
 
 - Copy text from either side of a conversation, including URLs and line breaks,
   with a brief confirmation that screen readers can announce. Desktop copy
@@ -104,7 +114,7 @@
 - The version in the bottom corner opens the WhatsUp GitHub repository.
 - Added installation instructions for Arch Linux and Omarchy.
 
-## 0.1.0 (unsigned preview)
+## 0.1.0 (preview)
 
 - Profile pictures. Pick a photo for yourself and choose whether contacts can see
   it, and turn contacts' photos off if you prefer letters. Photos are stripped of

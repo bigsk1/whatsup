@@ -312,3 +312,23 @@ func TestVideoCallSettingIsOffByDefaultAndStoredOnlyWhenOn(t *testing.T) {
 		t.Fatal("the stored video setting did not read back")
 	}
 }
+
+func TestUpdateCheckIsOffByDefaultAndStoredOnlyWhenOn(t *testing.T) {
+	if Defaults().UpdateCheck {
+		t.Fatal("the update check is on by default")
+	}
+	off, err := json.Marshal(toStored(Snapshot{Values: Defaults()}))
+	if err != nil || bytes.Contains(off, []byte("updateCheck")) {
+		t.Fatalf("a profile with the update check off names the setting on disk: %s %v", off, err)
+	}
+	values := Defaults()
+	values.UpdateCheck = true
+	on, err := json.Marshal(toStored(Snapshot{Values: values}))
+	if err != nil || !bytes.Contains(on, []byte(`"updateCheck":true`)) {
+		t.Fatalf("the update check was not stored when on: %s %v", on, err)
+	}
+	var back storedSnapshot
+	if json.Unmarshal(on, &back) != nil || fromStored(back).Values != values {
+		t.Fatal("the stored update check setting did not read back")
+	}
+}

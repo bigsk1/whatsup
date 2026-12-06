@@ -58,6 +58,7 @@ func main() {
 	application.RegisterEvent[NativeNotificationHint](nativeNotificationActivateEvent)
 	application.RegisterEvent[bool](nativeWindowVisibleEvent)
 	application.RegisterEvent[NativeFileDragHint](nativeFileDragEvent)
+	application.RegisterEvent[NativeUpdateNotice](nativeUpdateChangedEvent)
 	var native atomic.Pointer[nativeHost]
 	var backend atomic.Pointer[desktop.Service]
 	var focusPending atomic.Bool
@@ -141,6 +142,7 @@ func main() {
 	if err := desktop.ConfigureRuntime(service, desktop.RuntimeOptions{
 		AutoConnect: true, OnIncoming: host.enqueueIncoming,
 		OnContactForgotten: host.forgetContact,
+		OnOnline:           host.wakeUpdates,
 		OnPairingChanged:   func(hint desktop.PairingHint) { app.Event.Emit(desktop.PairingChangedEvent, hint) },
 		OnCallCapture:      host.setCallCapture,
 		OnIncomingCall:     host.incomingCall,

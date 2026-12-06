@@ -1,8 +1,8 @@
 # Security information
 
-WhatsUp 0.2.4 is distributed unsigned. It has not undergone an independent
-security audit or certification; weigh that before relying on it for sensitive
-communication.
+This page describes how WhatsUp 0.2.5 protects your conversations and where
+its limits are. WhatsUp has not had an independent security audit, and its
+packages are not code-signed.
 
 ## Identity, pairing and connections
 
@@ -275,11 +275,19 @@ for data paths, registry/autostart artifacts and notification behavior.
 Release packages include checksums and an SBOM. Pushing a version tag runs GitHub
 release CI, which repeats the checks, generates build-provenance attestations and
 publishes the release. It never replaces an existing release.
-An attestation identifies the source/workflow; it is not Authenticode signing,
-a security audit or a guarantee that a package is safe. Windows packages are
-not Authenticode-signed, and in-app updates stay disabled.
-In-app updates remain disabled. Version numbers, passing tests and successful
-connections do not certify security.
+An attestation identifies the source and the workflow that built a package.
+WhatsUp never downloads or installs an update itself.
+
+**Check for new versions** is off by default. While it is on and the device is
+online, WhatsUp sends an HTTPS request to GitHub's latest-release address for
+this repository, at most daily after success or hourly after a failed or
+interrupted check. It follows no redirect, uses no proxy, keeps no cookie and
+sends no version, device, identity or contact information. GitHub sees the IP
+address and that the request came from WhatsUp. Only a version number is read
+from the answer.
+The notice opens a fixed GitHub page, never an address taken from the network.
+Someone able to forge GitHub's answer could show a false notice, but could not
+choose what is downloaded or make WhatsUp install anything.
 Older executables cannot necessarily read upgraded storage.
 
 ## Dependency advisories

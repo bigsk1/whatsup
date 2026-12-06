@@ -247,7 +247,8 @@ func TestNativeStartupReconcilesOwnedEntryWithoutEnablingDefaults(t *testing.T) 
 
 func TestNativeLifecycleExposesOnlyLifecycleAndOpaqueHints(t *testing.T) {
 	kind := reflect.TypeOf(&nativeLifecycle{})
-	if kind.NumMethod() != 4 || kind.Method(0).Name != "ServiceShutdown" || kind.Method(1).Name != "ServiceStartup" || kind.Method(2).Name != "TakeFileDragHint" || kind.Method(3).Name != "TakeNotificationActivation" {
+	// GetUpdateNotice only reads the last result of the opt-in update check.
+	if kind.NumMethod() != 5 || kind.Method(0).Name != "GetUpdateNotice" || kind.Method(1).Name != "ServiceShutdown" || kind.Method(2).Name != "ServiceStartup" || kind.Method(3).Name != "TakeFileDragHint" || kind.Method(4).Name != "TakeNotificationActivation" {
 		t.Fatal("native operations escaped the narrow lifecycle boundary")
 	}
 }

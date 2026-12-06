@@ -24,6 +24,7 @@ declare module "@wailsio/runtime" {
             "whatsup:notification-activate": main$0.NativeNotificationHint;
             "whatsup:pairing-changed": desktop$0.PairingHint;
             "whatsup:storage-changed": main$0.NativeStorageHint;
+            "whatsup:update-changed": main$0.NativeUpdateNotice;
             "whatsup:window-visible": boolean;
         }
     }

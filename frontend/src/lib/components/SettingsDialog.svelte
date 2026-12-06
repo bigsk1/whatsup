@@ -24,6 +24,7 @@
   import ContactStorage from './ContactStorage.svelte';
   import type { ContactStorageState } from '../state/storage';
   import type { AvatarState } from '../state/avatars';
+  import type { UpdateNotice } from '../state/updates';
 
   type Page =
     'profile' | 'contact' | 'appearance' | 'privacy' | 'app' | 'security';
@@ -54,6 +55,9 @@
     appPreferences,
     onapppreferences,
     onreloadapppreferences,
+    updateNotice,
+    onrefreshupdates,
+    onopenrelease,
     security,
     onsecurity,
     onreloadsecurity,
@@ -78,6 +82,9 @@
     profileNotice: string;
     onsaveprofile: (value: LocalProfile) => void;
     avatars: AvatarState;
+    updateNotice: UpdateNotice;
+    onrefreshupdates: () => void;
+    onopenrelease: () => Promise<string>;
     onchooseavatar: () => void;
     onremoveavatar: () => void;
     onavatarpreferences: (share: boolean, show: boolean) => void;
@@ -130,6 +137,8 @@
   let localName = $state('');
   let directTrafficDialog: HTMLDialogElement;
   let pendingDirectTraffic = $state<boolean>();
+  let releasePageError = $state('');
+  let releasePageAttempt = 0;
   const unlocked = $derived(native && status.storageState === 'unlocked');
   const contactName = $derived(
     conversation.localName ||
@@ -197,15 +206,19 @@
       label: 'Direct traffic only',
       help: 'Enable on both devices to block messages, files and calls over DERP and Tailscale peer relays. DERP still helps the devices find each other.',
     },
+    {
+      key: 'updateCheck',
+      label: 'Check for new versions',
+      help: 'Asks GitHub once a day whether a newer WhatsUp is out, so GitHub sees your IP address. Nothing is downloaded or installed, and nothing is asked while you are offline.',
+    },
   ] as const;
   const pageTitle = $derived(pages.find((page) => page.id === selected)!.title);
 
   export function show(page: Page = 'profile') {
     if (!open) returnFocus = document.activeElement as HTMLElement | null;
-    selected = page;
     open = true;
     onopenchange(true);
-    void tick().then(() => heading?.focus());
+    choose(page);
   }
   export function close() {
     if (!open) return;
@@ -232,7 +245,15 @@
   };
   function choose(page: Page) {
     selected = page;
+    releasePageAttempt += 1;
+    releasePageError = '';
+    if (page === 'app') onrefreshupdates();
     void tick().then(() => heading?.focus());
+  }
+  async function openReleaseFromSettings() {
+    const attempt = ++releasePageAttempt;
+    const error = await onopenrelease();
+    if (open && attempt === releasePageAttempt) releasePageError = error;
   }
   function changeAppPreference(
     key: keyof AppPreferences,
@@ -1075,6 +1096,31 @@
                   Only direct traffic is allowed in this session. Go offline and
                   back online to apply your saved preference.
                 </p>
+              {/if}
+              {#if native && appPreferences.loaded && appPreferences.value.updateCheck}
+                <p class="muted small" role="status" aria-label="New versions">
+                  {#if updateNotice.latest}
+                    WhatsUp {updateNotice.latest} is available. You have {status.version}.
+                  {:else if updateNotice.failed}
+                    The last check didn’t finish. WhatsUp tries again after an
+                    hour while online.
+                  {:else if updateNotice.checked}
+                    You have the latest version.
+                  {:else if unlocked}
+                    Waiting for the first check.
+                  {:else}
+                    WhatsUp will check when you go online.
+                  {/if}
+                  {#if updateNotice.latest && releasePageError}
+                    <br />{releasePageError}
+                  {/if}
+                </p>
+                {#if updateNotice.latest}<button
+                    class="secondary-button compact"
+                    onclick={openReleaseFromSettings}
+                  >
+                    Open the release page
+                  </button>{/if}
               {/if}
               {#if native && !appPreferences.loaded}<button
                   class="secondary-button compact"

@@ -26,3 +26,24 @@ export interface NativeStorageHint {
     "state": string;
     "requiresPassphrase": boolean;
 }
+
+/**
+ * NativeUpdateNotice says whether a newer release is known. It carries a
+ * validated version number and no address: the interface opens a fixed page.
+ */
+export interface NativeUpdateNotice {
+    /**
+     * Latest is the newer release's version, or empty when none is known.
+     */
+    "latest": string;
+
+    /**
+     * Checked is true once GitHub has answered during this opt-in.
+     */
+    "checked": boolean;
+
+    /**
+     * Failed is true when the most recent attempt got no usable answer.
+     */
+    "failed": boolean;
+}

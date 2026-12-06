@@ -7,5 +7,6 @@ export {
 export type {
     NativeFileDragHint,
     NativeNotificationHint,
-    NativeStorageHint
+    NativeStorageHint,
+    NativeUpdateNotice
 } from "./models.js";

@@ -29,4 +29,10 @@ export interface Values {
      * DirectTrafficOnly permits relay discovery and requires direct WireGuard traffic.
      */
     "directTrafficOnly": boolean;
+
+    /**
+     * UpdateCheck allows asking GitHub once a day which release is the
+     * latest. Nothing is downloaded or installed. It is off unless switched on.
+     */
+    "updateCheck": boolean;
 }

@@ -20,7 +20,7 @@ import (
 	"whatsup/internal/transport"
 )
 
-const Version = "0.2.4"
+const Version = "0.2.5"
 
 type Status struct {
 	Version              string `json:"version"`
@@ -49,6 +49,7 @@ type Service struct {
 	pairingEvents     *pairingEvents
 	preferenceState   *appPreferenceState
 	preferenceOptions AppPreferenceRuntimeOptions
+	updateAttempt     *updateAttempt
 	runtimeOptions    RuntimeOptions
 	attachments       *attachmentControl
 	security          *securityControl
@@ -267,7 +268,7 @@ func (s *Service) unlockStorageLocked(secret []byte) (Status, error) {
 	s.pairing = pairing
 	s.invitations = invitations
 	s.messages = messages
-	s.state = "unlocked"
+	s.setStorageOnlineLocked()
 	s.backupAttention = nil
 	s.startAttachmentsLocked()
 	s.record(diagnostics.StorageUnlocked)
@@ -288,6 +289,13 @@ func (s *Service) LockStorage() Status {
 	defer s.mu.Unlock()
 	s.cancelSecurityLocked()
 	return s.lockStorageLocked()
+}
+
+func (s *Service) setStorageOnlineLocked() {
+	s.state = "unlocked"
+	if notify := s.runtimeOptions.OnOnline; notify != nil {
+		notify()
+	}
 }
 
 func (s *Service) failStorageWriteLocked() {
@@ -311,6 +319,7 @@ func (s *Service) finishStorageCall(wasUnlocked bool) {
 }
 
 func (s *Service) lockStorageLocked() Status {
+	s.cancelUpdateLocked()
 	s.stopAttachmentsLocked()
 	if s.messages != nil {
 		s.messages.Close()

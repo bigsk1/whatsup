@@ -3,9 +3,11 @@ package desktop
 import (
 	"errors"
 	"sync"
+	"time"
 
 	"whatsup/internal/preferences"
 	"whatsup/internal/transport"
+	"whatsup/internal/updatecheck"
 )
 
 type AppPreferences = preferences.Values
@@ -21,6 +23,36 @@ type appPreferenceState struct {
 	store    *preferences.Store
 	options  AppPreferenceRuntimeOptions
 	closed   bool
+	// These hints only skip work. A due check still reads authenticated preferences.
+	updateEnabled bool
+	updateReceipt updatecheck.Receipt
+	updateRetryAt time.Time
+}
+
+func (state *appPreferenceState) rememberUpdateSchedule(snapshot preferences.Snapshot) {
+	state.updateEnabled = snapshot.Values.UpdateCheck
+	state.updateReceipt = snapshot.UpdateReceipt
+	state.updateRetryAt = time.Time{}
+}
+
+// loadLocked refreshes the schedule from a successful read. The caller holds
+// state.mu, or has not published the preference state yet.
+func (state *appPreferenceState) loadLocked() (preferences.Snapshot, error) {
+	snapshot, err := state.store.Load()
+	if err == nil {
+		state.rememberUpdateSchedule(snapshot)
+	}
+	return snapshot, err
+}
+
+func (state *appPreferenceState) save(snapshot preferences.Snapshot) error {
+	state.mu.Lock()
+	defer state.mu.Unlock()
+	if err := state.store.Save(snapshot); err != nil {
+		return err
+	}
+	state.rememberUpdateSchedule(snapshot)
+	return nil
 }
 
 func ConfigureAppPreferences(s *Service, options AppPreferenceRuntimeOptions) error {
@@ -38,8 +70,8 @@ func ConfigureAppPreferences(s *Service, options AppPreferenceRuntimeOptions) er
 		return errors.New("App preferences could not be authenticated")
 	}
 	s.preferenceState = &appPreferenceState{store: store, options: options}
-	// Calls stay off unless the authenticated preferences say otherwise.
-	if loaded, err := store.Load(); err == nil {
+	// Calls and update checks stay off unless authenticated preferences allow them.
+	if loaded, err := s.preferenceState.loadLocked(); err == nil {
 		s.calls.setSettings(loaded.Values)
 	} else {
 		s.calls.setSettings(AppPreferences{})
@@ -59,7 +91,7 @@ func (s *Service) appPreferences() (*appPreferenceState, error) {
 			return nil, errors.New("App preferences could not be authenticated")
 		}
 		s.preferenceState = &appPreferenceState{store: store, options: s.preferenceOptions}
-		if loaded, err := store.Load(); err == nil {
+		if loaded, err := s.preferenceState.loadLocked(); err == nil {
 			s.calls.setSettings(loaded.Values)
 		}
 	}
@@ -68,24 +100,25 @@ func (s *Service) appPreferences() (*appPreferenceState, error) {
 
 // An unreadable preference must never turn relay fallback on.
 func (s *Service) deliveryPolicyLocked() transport.Policy {
-	var store *preferences.Store
 	if state := s.preferenceState; state != nil {
 		state.mu.Lock()
 		defer state.mu.Unlock()
 		if state.closed {
 			return transport.DirectOnly
 		}
-		store = state.store
-	} else {
-		// A component may open local storage without a configured preference
-		// controller. Read the persisted policy without retaining a writer.
-		var err error
-		store, err = preferences.Open(s.directory, s.keys)
-		if err != nil {
+		loaded, err := state.loadLocked()
+		if err != nil || loaded.Values.DirectTrafficOnly {
 			return transport.DirectOnly
 		}
-		defer store.Close()
+		return transport.RelayFallback
 	}
+	// A component may open local storage without a configured preference
+	// controller. Read the persisted policy without retaining a writer.
+	store, err := preferences.Open(s.directory, s.keys)
+	if err != nil {
+		return transport.DirectOnly
+	}
+	defer store.Close()
 	loaded, err := store.Load()
 	if err != nil || loaded.Values.DirectTrafficOnly {
 		return transport.DirectOnly
@@ -103,7 +136,7 @@ func (s *Service) GetAppPreferences() (AppPreferences, error) {
 	if state.closed {
 		return AppPreferences{}, errors.New("App preferences are unavailable")
 	}
-	loaded, err := state.store.Load()
+	loaded, err := state.loadLocked()
 	if err != nil {
 		return AppPreferences{}, errors.New("App preferences could not be authenticated")
 	}
@@ -145,12 +178,12 @@ func (s *Service) SetAppPreferences(values AppPreferences) (AppPreferences, erro
 	state.mutation.Lock()
 	defer state.mutation.Unlock()
 	state.mu.Lock()
-	closed := state.closed
-	state.mu.Unlock()
-	if closed {
+	if state.closed {
+		state.mu.Unlock()
 		return AppPreferences{}, errors.New("App preferences are unavailable")
 	}
-	old, err := state.store.Load()
+	old, err := state.loadLocked()
+	state.mu.Unlock()
 	if err != nil {
 		return AppPreferences{}, errors.New("App preferences could not be authenticated")
 	}
@@ -165,6 +198,14 @@ func (s *Service) SetAppPreferences(values AppPreferences) (AppPreferences, erro
 	}
 	next := old
 	next.Values = values
+	if !values.UpdateCheck {
+		next.UpdateReceipt = updatecheck.Receipt{}
+	}
+	if old.Values.UpdateCheck && !values.UpdateCheck {
+		s.mu.Lock()
+		s.cancelUpdateLocked()
+		s.mu.Unlock()
+	}
 	if err := s.saveAppPreferences(state, old, next); err != nil {
 		if changedStartup && state.options.SetStartAtLogin(old.Values.StartAtLogin) != nil {
 			return old.Values, errors.New("App preferences could not be saved or startup restored. Review your operating system startup setting")
@@ -183,7 +224,7 @@ func (s *Service) SetAppPreferences(values AppPreferences) (AppPreferences, erro
 
 func (s *Service) saveAppPreferences(state *appPreferenceState, old, next preferences.Snapshot) error {
 	if old.Values.DirectTrafficOnly == next.Values.DirectTrafficOnly {
-		return state.store.Save(next)
+		return state.save(next)
 	}
 	s.mu.Lock()
 	wasUnlocked := s.state == "unlocked"
@@ -196,7 +237,7 @@ func (s *Service) saveAppPreferences(state *appPreferenceState, old, next prefer
 	if wasUnlocked && s.lockStorageLocked().StorageState != "locked" {
 		return errors.New("Local storage could not be locked")
 	}
-	return state.store.Save(next)
+	return state.save(next)
 }
 
 func TrayNoticeSeen(s *Service) (bool, error) {
@@ -258,9 +299,14 @@ func CloseAppPreferences(s *Service) error {
 	}
 	state.mutation.Lock()
 	defer state.mutation.Unlock()
+	s.mu.Lock()
+	if s.preferenceState == state {
+		s.cancelUpdateLocked()
+	}
 	state.mu.Lock()
 	state.closed = true
 	state.mu.Unlock()
+	s.mu.Unlock()
 	if state.store != nil && state.store.Close() != nil {
 		return errors.New("App preferences could not be closed")
 	}

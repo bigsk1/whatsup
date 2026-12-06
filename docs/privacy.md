@@ -212,6 +212,27 @@ never bypass an enabled app passphrase or add a contact. Turning previews off
 affects future notifications; it
 does not erase existing Action Center entries, OS history or prior copies.
 
+## Checking for new versions
+
+**Settings → App behavior → Check for new versions** is off unless you turn it
+on. While it stays on and you are online, WhatsUp asks GitHub which release is
+latest. Attempts are spaced 24 hours apart after a successful check, or at
+least an hour apart after a failed or interrupted check. Restarting WhatsUp
+keeps that schedule. Correcting a clock that was set ahead can make a check
+due sooner.
+The request goes to GitHub's public release page for this project over HTTPS.
+It carries no version, device, identity or contact information, and WhatsUp
+keeps no cookie from the answer. GitHub can see your IP address, the time and
+that the request came from WhatsUp. **Direct traffic only** does not change
+this request, which is not contact traffic. Going offline stops it, including
+a request already in progress.
+
+WhatsUp reads only a version number from the answer. If it is newer than yours,
+the sidebar and the settings page say so, and choosing the notice opens the
+release page in your browser. WhatsUp does not download or install anything.
+The encrypted behavior preferences store the last attempt and the latest
+version number returned. Switching the check off clears that record.
+
 ## Local diagnostics and locations
 
 Logs contain fixed event codes, UTC time, app/Go versions, OS and architecture.

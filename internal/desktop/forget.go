@@ -72,6 +72,7 @@ func (s *Service) ForgetContact(contactID string) (messaging.Snapshot, error) {
 // invalidates every stale receipt and handle before the owner explicitly reopens
 // the authenticated snapshot to determine whether the old association remains.
 func (s *Service) failForget() (messaging.Snapshot, error) {
+	s.cancelUpdateLocked()
 	s.stopAttachmentsLocked()
 	if s.messages != nil {
 		s.messages.Close()

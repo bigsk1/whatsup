@@ -123,7 +123,7 @@ test('release arguments publish the verified tag without overwriting an existing
   assert.equal(args.includes('--latest'), true);
   assert.equal(args.includes('--verify-tag'), true);
   assert.equal(args.includes('--clobber'), false);
-  assert.equal(args[args.indexOf('--title') + 1], 'v0.1.0 (unsigned)');
+  assert.equal(args[args.indexOf('--title') + 1], 'v0.1.0');
   assert.throws(() => releaseArguments(assertReleaseContext(context), path.resolve('notes.md'), []));
 });
 
@@ -142,7 +142,10 @@ test('release notes come from the tagged changelog section and stay structured',
   assert.match(notes, /\| Windows 10 or 11 \(x64\) \| `WhatsUp-0\.1\.0-windows-x64-setup\.exe` \|/);
   assert.match(notes, /\*\*More info\*\* and \*\*Run anyway\*\*/);
   assert.match(notes, /gh attestation verify whatsup_0\.1\.0_amd64\.deb --repo example\/whatsup --signer-workflow example\/whatsup\/\.github\/workflows\/release\.yml/);
-  assert.match(notes, /not Windows code signing/);
+  // The signing status is stated once, where it explains the SmartScreen prompt.
+  assert.equal(notes.match(/code-sign|unsigned|Authenticode/gi)?.length, 1);
+  assert.match(notes, /\[SECURITY\.md\]\(https:\/\/github\.com\/example\/whatsup\/blob\/v0\.1\.0\/SECURITY\.md\)/);
+  assert.match(notes, /never installs an update itself/);
   assert.throws(() => previewReleaseNotes('0.1.0', 'example/whatsup', ''));
   assert.throws(() => previewReleaseNotes('0.1.0', 'https://example.invalid', changes));
 });

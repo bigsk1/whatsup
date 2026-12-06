@@ -1,4 +1,4 @@
-// Package preferences protects boolean device settings independently of the
+// Package preferences protects device settings independently of the
 // optional application passphrase. It never contains identity or contact data.
 package preferences
 
@@ -18,6 +18,7 @@ import (
 	"github.com/zalando/go-keyring"
 	"golang.org/x/crypto/chacha20poly1305"
 	"whatsup/internal/keymaterial"
+	"whatsup/internal/updatecheck"
 )
 
 const Filename = "app-preferences.vault"
@@ -50,13 +51,17 @@ type Values struct {
 	VideoCalls bool `json:"videoCalls"`
 	// DirectTrafficOnly permits relay discovery and requires direct WireGuard traffic.
 	DirectTrafficOnly bool `json:"directTrafficOnly"`
+	// UpdateCheck allows asking GitHub once a day which release is the
+	// latest. Nothing is downloaded or installed. It is off unless switched on.
+	UpdateCheck bool `json:"updateCheck"`
 }
 
 func Defaults() Values { return Values{CloseToTray: true, Notifications: true} }
 
 type Snapshot struct {
-	Values         Values `json:"values"`
-	TrayNoticeSeen bool   `json:"trayNoticeSeen"`
+	Values         Values              `json:"values"`
+	TrayNoticeSeen bool                `json:"trayNoticeSeen"`
+	UpdateReceipt  updatecheck.Receipt `json:"-"`
 }
 
 // The stored form keeps the original field set byte for byte. Settings added
@@ -74,11 +79,13 @@ type storedValues struct {
 	CallRingMuted       bool `json:"callRingMuted,omitempty"`
 	VideoCalls          bool `json:"videoCalls,omitempty"`
 	DirectTrafficOnly   bool `json:"directTrafficOnly,omitempty"`
+	UpdateCheck         bool `json:"updateCheck,omitempty"`
 }
 
 type storedSnapshot struct {
-	Values         storedValues `json:"values"`
-	TrayNoticeSeen bool         `json:"trayNoticeSeen"`
+	Values         storedValues        `json:"values"`
+	TrayNoticeSeen bool                `json:"trayNoticeSeen"`
+	UpdateReceipt  updatecheck.Receipt `json:"updateReceipt,omitzero"`
 }
 
 type stored struct {
@@ -87,11 +94,11 @@ type stored struct {
 }
 
 func toStored(state Snapshot) storedSnapshot {
-	return storedSnapshot{Values: storedValues(state.Values), TrayNoticeSeen: state.TrayNoticeSeen}
+	return storedSnapshot{Values: storedValues(state.Values), TrayNoticeSeen: state.TrayNoticeSeen, UpdateReceipt: state.UpdateReceipt}
 }
 
 func fromStored(state storedSnapshot) Snapshot {
-	return Snapshot{Values: Values(state.Values), TrayNoticeSeen: state.TrayNoticeSeen}
+	return Snapshot{Values: Values(state.Values), TrayNoticeSeen: state.TrayNoticeSeen, UpdateReceipt: state.UpdateReceipt}
 }
 
 // KeyStore deliberately has no Set method: preference access cannot create or

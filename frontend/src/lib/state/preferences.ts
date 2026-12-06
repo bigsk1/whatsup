@@ -11,6 +11,7 @@ export interface AppPreferences {
   callRingMuted: boolean;
   videoCalls: boolean;
   directTrafficOnly: boolean;
+  updateCheck: boolean;
 }
 
 export const defaultAppPreferences: AppPreferences = Object.freeze({
@@ -23,6 +24,7 @@ export const defaultAppPreferences: AppPreferences = Object.freeze({
   callRingMuted: false,
   videoCalls: false,
   directTrafficOnly: false,
+  updateCheck: false,
 });
 
 export function validateAppPreferences(value: unknown): AppPreferences {

@@ -17,6 +17,7 @@
   import InlineAttachment from './lib/components/InlineAttachment.svelte';
   import { conversationTimeline } from './lib/state/timeline';
   import { createNotificationActivation } from './lib/state/notification-activation';
+  import { createUpdates, releasePage } from './lib/state/updates';
   import { createHistoryActions } from './lib/state/history';
   import {
     createAppPreferences,
@@ -198,6 +199,16 @@
     selectConversation(id);
   });
   const activationState = activation.state;
+  const updates = createUpdates();
+  const updatesState = updates.state;
+  // The desktop is asked for a result only while the saved choice is on.
+  $effect(() => {
+    updates.setEnabled(
+      native &&
+        $appPreferencesState.loaded &&
+        $appPreferencesState.value.updateCheck,
+    );
+  });
   $effect(() => {
     $activationState;
     activation.resolve(
@@ -605,6 +616,7 @@
     fileDrag.start();
     contacts.setVisible(!document.hidden);
     const stopActivation = activation.mount();
+    const stopUpdates = updates.mount();
     const stopSession = session.mount(
       () => {
         void activation.ready();
@@ -662,6 +674,7 @@
       clearProfile();
       stopSession();
       stopActivation();
+      stopUpdates();
       fileDrag.stop();
       appPreferences.stop();
       calls.destroy();
@@ -834,6 +847,24 @@
     }
   }
 
+  async function openReleasePage(): Promise<string> {
+    if (!native) {
+      window.open(releasePage, '_blank', 'noopener,noreferrer');
+      return '';
+    }
+    try {
+      await Browser.OpenURL(releasePage);
+      return '';
+    } catch {
+      return 'The browser could not be opened. Visit github.com/bigsk1/whatsup/releases.';
+    }
+  }
+
+  async function openSidebarReleasePage() {
+    const error = await openReleasePage();
+    if (error) notice = error;
+  }
+
   function insertEmoji(emoji: string) {
     if (!messageInputAllowed || busy) return;
     const contactID = conversation.contactID;
@@ -933,6 +964,16 @@
         </div>
       {/if}
     </div>
+    {#if $updatesState.latest}
+      <button
+        class="update-notice"
+        title="Open the release page on GitHub"
+        onclick={openSidebarReleasePage}
+      >
+        <Icon name="info" size="1em" />
+        <span>WhatsUp {$updatesState.latest} is available</span>
+      </button>
+    {/if}
     <footer class="device-footer">
       <Avatar
         name={ownName}
@@ -1598,6 +1639,9 @@
   appPreferences={$appPreferencesState}
   onapppreferences={(value) => void saveAppPreferences(value)}
   onreloadapppreferences={() => void appPreferences.load()}
+  updateNotice={$updatesState}
+  onrefreshupdates={() => void updates.refresh()}
+  onopenrelease={openReleasePage}
   security={$securityState}
   onsecurity={securityAction}
   onreloadsecurity={() => void security.load()}
@@ -1733,10 +1777,9 @@
     <div class="build-notice">
       <Icon name="info" />
       <p>
-        This build is not code-signed. Pairing requires your chosen connection
-        service and explicit consent. Messages and attachments use approved
-        contact credentials. Files require receiver approval and are never
-        opened automatically.
+        Pairing requires your chosen connection service and explicit consent.
+        Messages and attachments use approved contact credentials. Files require
+        receiver approval and are never opened automatically.
       </p>
     </div>
     <p class="muted small">

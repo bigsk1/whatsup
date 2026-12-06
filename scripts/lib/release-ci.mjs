@@ -281,9 +281,8 @@ gh attestation verify ${names.linux} --repo ${repository} --signer-workflow ${wo
 
 ## Good to know
 
-- This release is not code-signed and has had no independent security audit. See [SECURITY.md](https://github.com/${repository}/blob/v${version}/SECURITY.md).
-- Attestations link each file to this repository's release workflow. They are not Windows code signing.
-- In-app updates are off. Download new versions from this page.
+- [SECURITY.md](https://github.com/${repository}/blob/v${version}/SECURITY.md) describes the security design and its current limits.
+- WhatsUp never installs an update itself. Download new versions from this page; **Settings → App behavior → Check for new versions** can tell you when one is out.
 - Both devices should run the same version.
 `;
 }
@@ -291,7 +290,7 @@ gh attestation verify ${names.linux} --repo ${repository} --signer-workflow ${wo
 export function releaseArguments(context, notesPath, files) {
   if (files.length !== 7 || files.some((name) => typeof name !== 'string' || !path.isAbsolute(name))) throw new Error('A complete verified release bundle is required');
   return ['release', 'create', context.tag, ...files, '--repo', context.repository, '--verify-tag', '--latest',
-    '--title', `${context.tag} (unsigned)`, '--notes-file', notesPath];
+    '--title', context.tag, '--notes-file', notesPath];
 }
 
 export async function releasePublish(root) {

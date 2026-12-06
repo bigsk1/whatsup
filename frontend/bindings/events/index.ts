@@ -39,6 +39,11 @@ export const WhatsupPairingChanged = "whatsup:pairing-changed";
 export const WhatsupStorageChanged = "whatsup:storage-changed";
 
 /**
+ * Name of the custom event "whatsup:update-changed".
+ */
+export const WhatsupUpdateChanged = "whatsup:update-changed";
+
+/**
  * Name of the custom event "whatsup:window-visible".
  */
 export const WhatsupWindowVisible = "whatsup:window-visible";

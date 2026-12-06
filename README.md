@@ -9,8 +9,7 @@ conversation is between exactly two devices; there are no group chats.
 
 ![The Appearance page in Settings](docs/images/appearance-settings.png)
 
-> Current version: **0.2.4**. The Windows installer is not code-signed and
-> updates are installed by hand. The [security information](SECURITY.md)
+> Current version: **0.2.5**. The [security information](SECURITY.md)
 > describes the design in detail, including its current limits.
 
 ## Private by design
@@ -53,7 +52,7 @@ repository's Releases page.
 
 ### Windows
 
-Run `WhatsUp-0.2.4-windows-x64-setup.exe`. It installs for your Windows account
+Run `WhatsUp-0.2.5-windows-x64-setup.exe`. It installs for your Windows account
 without changing your existing identity, contacts or history. Quit WhatsUp from
 its tray before upgrading. Windows 10 or later on x64 is required, along with
 Microsoft's [WebView2 Evergreen Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
@@ -62,14 +61,15 @@ The installer checks for the runtime; it does not download it automatically.
 The installer is not code-signed, so Windows may show a SmartScreen warning.
 Verify the download first. If you trust its source, choose **More info → Run
 anyway**.
-Do not disable SmartScreen globally. A managed computer may block unsigned apps.
+Leave SmartScreen itself turned on. A managed work computer may block the
+installer.
 
 ### Ubuntu
 
 On Ubuntu 24.04 x64, install the downloaded package in a terminal:
 
 ```bash
-sudo apt install ./whatsup_0.2.4_amd64.deb
+sudo apt install ./whatsup_0.2.5_amd64.deb
 ```
 
 The package installs the launcher, runtime dependencies and the scoped AppArmor
@@ -87,7 +87,7 @@ For installation on Arch Linux or Omarchy, follow the
 Each release includes `SHA256SUMS` and a dependency SBOM. On Windows:
 
 ```powershell
-Get-FileHash .\WhatsUp-0.2.4-windows-x64-setup.exe -Algorithm SHA256
+Get-FileHash .\WhatsUp-0.2.5-windows-x64-setup.exe -Algorithm SHA256
 ```
 
 Compare the entire hash with that file's line in `SHA256SUMS`. On Ubuntu, with
@@ -102,13 +102,11 @@ Releases are built by GitHub release CI. Verify a package's build attestation
 with GitHub CLI:
 
 ```text
-gh attestation verify WhatsUp-0.2.4-windows-x64-setup.exe --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
-gh attestation verify whatsup_0.2.4_amd64.deb --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
+gh attestation verify WhatsUp-0.2.5-windows-x64-setup.exe --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
+gh attestation verify whatsup_0.2.5_amd64.deb --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
 ```
 
-An attestation links a package to its source and workflow. It is not Windows
-code signing or a security audit. Releases are labelled **vX.Y.Z (unsigned)**:
-the packages are not Authenticode-signed. In-app updates stay disabled.
+An attestation links a package to its source and the workflow that built it.
 
 Next, follow [Pair with someone](#pair-with-someone) and choose a relay service
 you trust. Before depending on WhatsUp, use **Settings → Security & recovery →
@@ -370,6 +368,14 @@ name or a message preview are separate options. Turning them on lets your deskto
 notification system, and its history, see that content. Turning them off later
 doesn't erase notifications the OS already kept.
 
+**Check for new versions** is off by default. When you turn it on, WhatsUp asks
+GitHub whether a newer release is out and shows a notice if there is one. The
+daily schedule survives restarts, with an hourly retry after a failed or
+interrupted check. It sends no device or contact details. GitHub sees your IP
+address. WhatsUp never downloads or installs anything itself: the notice opens
+the release page, and you install the new version as usual. Nothing is asked
+while you are offline.
+
 Appearance settings live in the app's private WebView storage. Behavior
 preferences, names and conversation data are encrypted on your device.
 
@@ -460,8 +466,8 @@ WhatsUp has no group chat, offline mailbox, conversation search or public contac
 directory. Voice and video calls are one-to-one. Support for older protocol versions is limited, and
 an older version of the app may not be able to read local data written by a newer
 one. Native video playback hasn't been checked on every desktop environment, and
-the app hasn't been tested under every network condition. There is no signed
-public download or in-app updater yet.
+the app hasn't been tested under every network condition. WhatsUp doesn't
+install updates itself; you download each new version from the releases page.
 
 ## More information
 

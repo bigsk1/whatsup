@@ -14,6 +14,9 @@ type RuntimeOptions struct {
 	Factories          messaging.Factories
 	OnPairingChanged   func(PairingHint)
 	OnContactForgotten func(string)
+	// OnOnline signals a successful transition online. It runs with the
+	// service locked and must return promptly without calling back into it.
+	OnOnline func()
 	// OnCallCapture opens or closes the native microphone gate. It is called
 	// synchronously, with true only while a call has been answered, before the
 	// interface can learn of that state. It may read the capture permissions

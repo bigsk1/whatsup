@@ -44,10 +44,24 @@ for (const name of names) {
   if (!match) throw new Error(`Missing ${name} binding`);
   operations.set(Number(match[1]), name);
 }
+const updateNoticeID = Number(
+  readFileSync(
+    new URL('../bindings/whatsup/nativelifecycle.ts', import.meta.url),
+    'utf8',
+  ).match(/export function GetUpdateNotice\([\s\S]*?\$Call\.ByID\((\d+)/)?.[1],
+);
+if (!updateNoticeID) throw new Error('Missing GetUpdateNotice binding');
 async function fixture(page: Page) {
   const state = {
     storage: 'unlocked',
     preferences: { ...defaultAppPreferences } as AppPreferences,
+    // What the desktop's update check last published, how often the page read
+    // it, and the pages it asked the system browser to open.
+    updateNotice: { latest: '', checked: false, failed: false } as unknown,
+    updateReads: 0,
+    failUpdateRead: false,
+    failOpenRelease: false,
+    opened: [] as string[],
     contact: {
       contactID,
       revision: 1,
@@ -87,6 +101,21 @@ async function fixture(page: Page) {
     if (await serveDefaultNotificationActivation(route)) return;
     if (await serveDefaultRelayChange(route)) return;
     const request = route.request().postDataJSON();
+    if (request.args?.methodID === updateNoticeID) {
+      state.updateReads += 1;
+      if (state.failUpdateRead) await route.fulfill({ status: 500 });
+      else await route.fulfill({ json: state.updateNotice });
+      return;
+    }
+    // The runtime's own "open in the system browser" request.
+    if (request.object === 9 && typeof request.args?.url === 'string') {
+      state.opened.push(request.args.url);
+      await route.fulfill({
+        status: state.failOpenRelease ? 500 : 200,
+        body: '',
+      });
+      return;
+    }
     const operation = operations.get(request.args?.methodID);
     if (!operation) throw new Error('Unexpected daily-use fixture operation');
     const args = request.args.args ?? [];
@@ -206,7 +235,7 @@ for (const viewport of [
       exact: true,
     });
     const rows = card.locator('label');
-    await expect(rows).toHaveCount(9);
+    await expect(rows).toHaveCount(10);
     // Voice calls are off until switched on, and the ring and video options
     // wait for them.
     await expect(
@@ -377,6 +406,178 @@ test('daily-use defaults keep notifications generic and login opt-in; explicit c
     .uncheck();
   await expect(preview).toBeDisabled();
   expect(errors).toEqual([]);
+});
+
+test('checking for new versions is off by default, reads a result only when on, and opens one fixed page', async ({
+  page,
+}) => {
+  const { state, calls, errors } = await fixture(page);
+  await page.goto('/');
+  await page
+    .getByRole('button', { name: 'Open settings', exact: true })
+    .click();
+  const settings = page.getByRole('region', { name: 'Settings', exact: true });
+  await settings
+    .getByRole('button', { name: 'App behavior', exact: true })
+    .click();
+  const check = settings.getByRole('checkbox', {
+    name: 'Check for new versions',
+    exact: true,
+  });
+  const result = settings.getByRole('status', {
+    name: 'New versions',
+    exact: true,
+  });
+  await expect(check).not.toBeChecked();
+  await expect(check).toBeEnabled();
+  await expect(result).toHaveCount(0);
+  // While it is off, a published result is neither read nor shown.
+  state.updateNotice = { latest: '9.9.9', checked: true, failed: false };
+  await nativeHint(page, 'whatsup:update-changed', state.updateNotice);
+  await expect(page.getByText('is available')).toHaveCount(0);
+  expect(state.updateReads).toBe(0);
+
+  state.updateNotice = { latest: '', checked: false, failed: false };
+  await check.check();
+  await expect.poll(() => state.preferences.updateCheck).toBe(true);
+  expect(
+    calls.filter((call) => call.operation === 'SetAppPreferences').at(-1)?.args,
+  ).toEqual([{ ...defaultAppPreferences, updateCheck: true }]);
+  await expect.poll(() => state.updateReads).toBeGreaterThan(0);
+  await expect(result).toHaveText('Waiting for the first check.');
+
+  state.updateNotice = { latest: '', checked: true, failed: false };
+  await nativeHint(page, 'whatsup:update-changed', {});
+  await expect(result).toHaveText('You have the latest version.');
+  state.updateNotice = { latest: '', checked: false, failed: true };
+  await nativeHint(page, 'whatsup:update-changed', {});
+  await expect(result).toContainText('The last check didn’t finish.');
+
+  // Only a plain version number is ever shown. Anything else is no result.
+  for (const latest of [
+    'https://example.invalid/setup.exe',
+    '<img src=x onerror=alert(1)>',
+    'v9.9.9',
+  ]) {
+    state.updateNotice = { latest, checked: true, failed: false };
+    await nativeHint(page, 'whatsup:update-changed', {});
+    await expect(result).toHaveText('Waiting for the first check.');
+  }
+  state.updateNotice = {
+    latest: '9.9.9',
+    checked: true,
+    failed: false,
+    url: 'https://example.invalid/setup.exe',
+  };
+  await nativeHint(page, 'whatsup:update-changed', {});
+  await expect(result).toHaveText('Waiting for the first check.');
+
+  state.updateNotice = { latest: '9.9.9', checked: true, failed: false };
+  await nativeHint(page, 'whatsup:update-changed', {});
+  await expect(result).toContainText('WhatsUp 9.9.9 is available.');
+  await settings
+    .getByRole('button', { name: 'Open the release page', exact: true })
+    .click();
+  await expect.poll(() => state.opened.length).toBe(1);
+  await settings
+    .getByRole('button', { name: 'Back to chats', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'WhatsUp 9.9.9 is available', exact: true })
+    .click();
+  await expect.poll(() => state.opened.length).toBe(2);
+  expect(new Set(state.opened)).toEqual(
+    new Set(['https://github.com/bigsk1/whatsup/releases/latest']),
+  );
+
+  // Switching it off removes the notice and stops the reads.
+  await page
+    .getByRole('button', { name: 'Open settings', exact: true })
+    .click();
+  await settings
+    .getByRole('button', { name: 'App behavior', exact: true })
+    .click();
+  await check.uncheck();
+  await expect.poll(() => state.preferences.updateCheck).toBe(false);
+  await expect(result).toHaveCount(0);
+  await expect(page.getByText('is available')).toHaveCount(0);
+  const reads = state.updateReads;
+  await nativeHint(page, 'whatsup:update-changed', {});
+  await page.waitForTimeout(200);
+  expect(state.updateReads).toBe(reads);
+  expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({});
+  expect(errors).toEqual([]);
+});
+
+test('opening App behavior recovers an update notice after a bridge read fails', async ({
+  page,
+}) => {
+  const { state } = await fixture(page);
+  state.preferences.updateCheck = true;
+  state.updateNotice = { latest: '9.9.9', checked: true, failed: false };
+  await page.goto('/');
+  const sidebarNotice = page.getByRole('button', {
+    name: 'WhatsUp 9.9.9 is available',
+    exact: true,
+  });
+  await expect(sidebarNotice).toBeVisible();
+  state.failUpdateRead = true;
+  await nativeHint(page, 'whatsup:update-changed', {});
+  await expect(sidebarNotice).toHaveCount(0);
+
+  // The desktop still has the same result and sends no further event.
+  state.failUpdateRead = false;
+  await page
+    .getByRole('button', { name: 'Open settings', exact: true })
+    .click();
+  const settings = page.getByRole('region', { name: 'Settings', exact: true });
+  await settings
+    .getByRole('button', { name: 'App behavior', exact: true })
+    .click();
+  await expect(
+    settings.getByRole('status', { name: 'New versions', exact: true }),
+  ).toContainText('WhatsUp 9.9.9 is available.');
+});
+
+test('a failed release page launch reports the error where the button was used', async ({
+  page,
+}) => {
+  const { state } = await fixture(page);
+  state.preferences.updateCheck = true;
+  state.updateNotice = { latest: '9.9.9', checked: true, failed: false };
+  state.failOpenRelease = true;
+  await page.goto('/');
+  await page
+    .getByRole('button', { name: 'Open settings', exact: true })
+    .click();
+  const settings = page.getByRole('region', { name: 'Settings', exact: true });
+  await settings
+    .getByRole('button', { name: 'App behavior', exact: true })
+    .click();
+  const openRelease = settings.getByRole('button', {
+    name: 'Open the release page',
+    exact: true,
+  });
+  const error =
+    'The browser could not be opened. Visit github.com/bigsk1/whatsup/releases.';
+  const settingsError = settings.getByRole('status').filter({ hasText: error });
+  await openRelease.click();
+  await expect(settingsError).toBeVisible();
+  await expect(openRelease).toBeFocused();
+  state.failOpenRelease = false;
+  await openRelease.click();
+  await expect(settingsError).toHaveCount(0);
+
+  state.failOpenRelease = true;
+  await settings
+    .getByRole('button', { name: 'Back to chats', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'WhatsUp 9.9.9 is available', exact: true })
+    .click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: error }),
+  ).toBeVisible();
 });
 
 test('preference failures show a fixed error and require reload before more changes', async ({

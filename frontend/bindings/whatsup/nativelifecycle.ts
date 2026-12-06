@@ -16,6 +16,14 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * GetUpdateNotice reads the last published result of the opt-in update check.
+ * It starts no request and grants no access to storage or contacts.
+ */
+export function GetUpdateNotice(): $CancellablePromise<$models.NativeUpdateNotice> {
+    return $Call.ByID(704151600);
+}
+
+/**
  * TakeFileDragHint reads the latest display-only native drag state. Zero arms
  * notifications after listener installation; an exact emitted revision also
  * acknowledges that notification. It grants no file access or staging authority.

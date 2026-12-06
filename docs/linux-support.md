@@ -50,7 +50,7 @@ level is set in your system's sound settings.
 
 Install the downloaded package with the system package manager:
 
-    sudo apt install ./whatsup_0.2.4_amd64.deb
+    sudo apt install ./whatsup_0.2.5_amd64.deb
 
 The package installs runtime dependencies, one application-menu entry and the
 scoped AppArmor compatibility profile. Quit WhatsUp from its tray before an
@@ -100,8 +100,7 @@ late tray startup is allowed a grace period. Startup without a compatible host
 shows a window rather than relying on an unreachable tray. Support for a
 graphical desktop does not guarantee that every tray implementation is available.
 
-The Ubuntu DEB is unsigned. No universal Linux package, RPM or
-Flatpak release is provided.
+No universal Linux package, RPM or Flatpak release is provided.
 
 ## WebKit sandbox compatibility
 
