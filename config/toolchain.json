@@ -3,11 +3,11 @@
   "observedOn": "2026-11-13",
   "observedTimezone": "America/Los_Angeles",
   "minimumNode": "26.13.1",
-  "minimumGo": "1.27.4",
+  "minimumGo": "1.27.5",
   "wailsVersion": "v3.1.0",
   "applicationReady": false,
   "sourceReleaseObservations": {
-    "go": "1.27.4",
+    "go": "1.27.5",
     "wails": "v3.1.0",
     "svelte": "5.57.3",
     "vite": "8.3.8",

@@ -9,7 +9,7 @@ conversation is between exactly two devices; there are no group chats.
 
 ![The Appearance page in Settings](docs/images/appearance-settings.png)
 
-> Current version: **0.2.5**. The [security information](SECURITY.md)
+> Current version: **0.2.6**. The [security information](SECURITY.md)
 > describes the design in detail, including its current limits.
 
 ## Private by design
@@ -52,7 +52,7 @@ repository's Releases page.
 
 ### Windows
 
-Run `WhatsUp-0.2.5-windows-x64-setup.exe`. It installs for your Windows account
+Run `WhatsUp-0.2.6-windows-x64-setup.exe`. It installs for your Windows account
 without changing your existing identity, contacts or history. Quit WhatsUp from
 its tray before upgrading. Windows 10 or later on x64 is required, along with
 Microsoft's [WebView2 Evergreen Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
@@ -69,7 +69,7 @@ installer.
 On Ubuntu 24.04 x64, install the downloaded package in a terminal:
 
 ```bash
-sudo apt install ./whatsup_0.2.5_amd64.deb
+sudo apt install ./whatsup_0.2.6_amd64.deb
 ```
 
 The package installs the launcher, runtime dependencies and the scoped AppArmor
@@ -87,7 +87,7 @@ For installation on Arch Linux or Omarchy, follow the
 Each release includes `SHA256SUMS` and a dependency SBOM. On Windows:
 
 ```powershell
-Get-FileHash .\WhatsUp-0.2.5-windows-x64-setup.exe -Algorithm SHA256
+Get-FileHash .\WhatsUp-0.2.6-windows-x64-setup.exe -Algorithm SHA256
 ```
 
 Compare the entire hash with that file's line in `SHA256SUMS`. On Ubuntu, with
@@ -102,8 +102,8 @@ Releases are built by GitHub release CI. Verify a package's build attestation
 with GitHub CLI:
 
 ```text
-gh attestation verify WhatsUp-0.2.5-windows-x64-setup.exe --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
-gh attestation verify whatsup_0.2.5_amd64.deb --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
+gh attestation verify WhatsUp-0.2.6-windows-x64-setup.exe --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
+gh attestation verify whatsup_0.2.6_amd64.deb --repo bigsk1/whatsup --signer-workflow bigsk1/whatsup/.github/workflows/release.yml
 ```
 
 An attestation links a package to its source and the workflow that built it.

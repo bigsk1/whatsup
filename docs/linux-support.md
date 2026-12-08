@@ -50,7 +50,7 @@ level is set in your system's sound settings.
 
 Install the downloaded package with the system package manager:
 
-    sudo apt install ./whatsup_0.2.5_amd64.deb
+    sudo apt install ./whatsup_0.2.6_amd64.deb
 
 The package installs runtime dependencies, one application-menu entry and the
 scoped AppArmor compatibility profile. Quit WhatsUp from its tray before an
@@ -68,6 +68,26 @@ name when it asks whether the app may use the camera. If you pinned WhatsUp to
 a dock before this change, pin it again once after upgrading. The app's data/profile
 directories do not move. Uninstall removes managed launchers and start-at-login
 integration without deleting those directories.
+
+## Start at sign-in
+
+Turn on **Start WhatsUp when I sign in** under **Settings → App behavior**.
+WhatsUp creates the startup entry for your desktop account when you enable it.
+
+If the setting cannot be saved, check your existing startup directory:
+
+```sh
+startup_dir="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+ls -ld -- "$startup_dir"
+```
+
+If this is a regular directory owned by your account and the group or other
+users have write access, remove those write permissions and try the switch
+again. Run this as your desktop user.
+
+```sh
+chmod go-w -- "$startup_dir"
+```
 
 ## Older supplied preview bundles
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.6
+
+- Rebuilt WhatsUp with Go 1.27.5 for security fixes in JSON and HTTP handling.
+  [Go release notes](https://go.dev/doc/devel/release#go1.27.5)
+- Updated Svelte to 5.60.2.
+
 ## 0.2.5
 
 - New **Check for new versions** setting under **Settings → App behavior**,

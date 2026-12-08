@@ -1,6 +1,6 @@
 # Versions and compatibility
 
-WhatsUp's current version is **0.2.5**. A version identifies an application
+WhatsUp's current version is **0.2.6**. A version identifies an application
 revision.
 
 ## Application version and build identifier

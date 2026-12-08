@@ -1,6 +1,6 @@
 # Security information
 
-This page describes how WhatsUp 0.2.5 protects your conversations and where
+This page describes how WhatsUp 0.2.6 protects your conversations and where
 its limits are. WhatsUp has not had an independent security audit, and its
 packages are not code-signed.
 
