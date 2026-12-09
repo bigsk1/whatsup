@@ -7,7 +7,7 @@ and video calls.
 There is no account to create and no server that stores your messages. Every
 conversation is between exactly two devices; there are no group chats.
 
-![The Appearance page in Settings](docs/images/appearance-settings.png)
+https://github.com/user-attachments/assets/3135c48d-8f2a-47ba-b5ff-4f6e38b25235
 
 > Current version: **0.2.6**. The [security information](SECURITY.md)
 > describes the design in detail, including its current limits.
@@ -155,7 +155,7 @@ dark mode, pick a text size and turn animations and effects off. Animations stop
 on their own when the system asks for reduced motion. Every font and icon ships
 inside the app, so nothing loads from the network.
 
-![Stick figure animation introducing WhatsUp, a private desktop messenger](docs/images/whatsup-stick.webp)
+![The Appearance page in Settings](docs/images/appearance-settings.png)
 
 ## Start and stop
 
