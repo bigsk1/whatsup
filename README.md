@@ -7,7 +7,7 @@ and video calls.
 There is no account to create and no server that stores your messages. Every
 conversation is between exactly two devices; there are no group chats.
 
-https://github.com/user-attachments/assets/3135c48d-8f2a-47ba-b5ff-4f6e38b25235
+https://github.com/user-attachments/assets/247942b7-a89a-48f5-b326-42364b3f712b
 
 > Current version: **0.2.6**. The [security information](SECURITY.md)
 > describes the design in detail, including its current limits.
