@@ -9,7 +9,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const module = 'github.com/blakesmith/ar';
 const version = 'v0.0.0-20190502131153-809d4375e1fb';
 const id = 'GO-2026-6905';
-const advisory = () => ({ id, database_specific: { review_status: 'REVIEWED' }, affected: [
+const githubID = 'GHSA-8r27-mm5g-38ww';
+const advisory = () => ({ id, aliases: [githubID], database_specific: { review_status: 'REVIEWED' }, affected: [
   { package: { ecosystem: 'Go', name: module }, ecosystem_specific: { imports: [{ path: module, symbols: ['Reader.Read'] }] } },
 ] });
 const policy = async () => JSON.parse(await readFile(path.join(root, 'config/nfpm-ar-writer.json'), 'utf8'));
@@ -24,6 +25,8 @@ test('only the exact classified removed-reader finding can pass the upstream ar 
     (value) => { value.raw.query.vulns[0].affected[0].ecosystem_specific.imports[0].symbols = ['Writer.Write']; },
     (value) => { value.raw.official.affected[0].ecosystem_specific.imports[0].symbols.push('Writer.WriteHeader'); },
     (value) => { value.raw.official.affected[0].ecosystem_specific = {}; },
+    (value) => { delete value.raw.official.aliases; },
+    (value) => { value.raw.query.vulns[0].aliases.push('GHSA-unknown'); },
     (value) => { value.raw.official.aliases = ['CVE-2026-unknown']; },
     (value) => { value.raw.query.vulns[0].aliases = ['GHSA-unknown']; },
     (value) => { value.raw.query.vulns[0].affected.push(value.raw.query.vulns[0].affected[0]); },
@@ -42,11 +45,22 @@ test('only the exact classified removed-reader finding can pass the upstream ar 
   }
 });
 
-test('the exact reviewed GitHub duplicate can accompany the canonical Go reader advisory', async () => {
+test('matching policy and evidence cannot authorize another GitHub alias', async () => {
+  const manifest = await policy();
+  const value = evidence();
+  const aliases = [githubID, 'GHSA-unknown'];
+  manifest.removedAdvisory.aliases = aliases;
+  value.raw.official.aliases = aliases;
+  value.raw.query.vulns[0].aliases = aliases;
+  assert.throws(() => validateArAdvisoryEvidence(value, manifest), /unclassified upstream advisory/);
+});
+
+test('the exact reviewed GitHub record can accompany the canonical Go reader advisory', async () => {
   const manifest = await policy();
   const github = {
-    id: manifest.removedAdvisory.githubRecord.id,
-    summary: 'Synthetic duplicate reader advisory',
+    id: githubID,
+    aliases: [id],
+    summary: 'Synthetic archive reader advisory',
     details: 'The reader is the only affected code.',
     published: '2026-12-01T01:27:06Z',
     database_specific: { github_reviewed: true },
@@ -63,7 +77,9 @@ test('the exact reviewed GitHub duplicate can accompany the canonical Go reader 
     (value, item) => { item.details = 'The writer is also affected.'; },
     (value, item) => { item.affected[0].package.name = 'example.test/other'; },
     (value, item) => { item.affected[0].ecosystem_specific = { imports: [{ path: module, symbols: ['Writer.Write'] }] }; },
-    (value, item) => { item.aliases = ['GHSA-unknown']; },
+    (value, item) => { delete item.aliases; },
+    (value, item) => { item.aliases.push('GO-2026-9999'); },
+    (value, item) => { item.aliases = ['GO-2026-7043']; },
     (value, item) => { item.withdrawn = '2026-12-02T00:00:00Z'; },
     (value, item) => { item.database_specific.github_reviewed = false; },
     (value, item) => { value.raw.query.vulns.push(item); },

@@ -23,7 +23,7 @@ const sourceTools = Object.fromEntries(await Promise.all(['nfpm', 'cyclonedx-gom
 const minimumGo = JSON.parse(await readFile(new URL('../../config/toolchain.json', import.meta.url), 'utf8')).minimumGo;
 const arWriterPolicy = JSON.parse(await readFile(new URL('../../config/nfpm-ar-writer.json', import.meta.url), 'utf8'));
 function upstreamAr() {
-  const official = { id: 'GO-2026-6905', aliases: [], database_specific: { review_status: 'REVIEWED' }, affected: [
+  const official = { id: 'GO-2026-6905', aliases: ['GHSA-8r27-mm5g-38ww'], database_specific: { review_status: 'REVIEWED' }, affected: [
     { package: { ecosystem: 'Go', name: 'github.com/blakesmith/ar' }, ecosystem_specific: { imports: [{ path: 'github.com/blakesmith/ar', symbols: ['Reader.Read'] }] } },
   ] };
   return { module: 'github.com/blakesmith/ar', version: 'v0.0.0-20190502131153-809d4375e1fb', passed: true,
@@ -188,6 +188,7 @@ test('scan failures, missing race, SBOM substitution and updater flags fail even
     (manifest) => { manifest.packaging.lockSHA256 = 'f'.repeat(64); return manifest; },
     (manifest) => { manifest.packagingToolScans = []; return manifest; },
     (manifest) => { delete manifest.packagingToolScans[0].upstreamAr; return manifest; },
+    (manifest) => { manifest.packagingToolScans[0].upstreamAr.raw.official.aliases = []; return manifest; },
   ]) {
     const value = await fixture(t, 'linux-x64');
     await rewriteCovered(value, 'build-manifest.json', mutate);

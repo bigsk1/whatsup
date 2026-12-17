@@ -12,7 +12,8 @@ function checkedPolicy(manifest) {
   const policy = manifest?.removedAdvisory;
   if (manifest?.module !== moduleName || manifest?.upstreamVersion !== upstreamVersion
       || policy?.id !== knownID || policy.officialSource !== officialSource || policy.package !== moduleName
-      || JSON.stringify(policy.symbols) !== JSON.stringify(['Reader.Read']) || JSON.stringify(policy.aliases) !== '[]'
+      || JSON.stringify(policy.symbols) !== JSON.stringify(['Reader.Read'])
+      || JSON.stringify(policy.aliases) !== JSON.stringify([githubID])
       || policy.githubRecord?.id !== githubID || !/^[0-9a-f]{64}$/.test(policy.githubRecord.fingerprintSHA256)) fail();
   return policy;
 }
